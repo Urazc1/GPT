@@ -1,0 +1,95 @@
+import {createRequire} from 'node:module'
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const {chromium}=createRequire(new URL('./package.json',import.meta.url))('playwright-core')
+const browser=await chromium.launch({channel:'chrome'})
+const page=await browser.newPage({viewport:{width:1360,height:960}})
+const base='http://127.0.0.1:3200',local='http://127.0.0.1:3201'
+const shot=name=>page.screenshot({path:'.data/'+name+'.png'})
+const click=s=>page.click(s)
+const wait=s=>page.waitForSelector(s)
+const fill=(s,value)=>page.fill(s,value)
+const errors=[]
+page.on('pageerror',e=>errors.push(e.message))
+page.on('response',r=>{if(r.status()>=400)console.log('response',r.status(),r.url())})
+page.setDefaultTimeout(15000)
+try{
+ await page.goto(base+'/space/#lin')
+ await wait('.gate #answer')
+ await shot('gate')
+ await fill('#answer','test')
+ await click('.question button');await wait('.warn:not(:empty)')
+ await fill('#answer','6');await click('.question button')
+ await wait('.shell .cover img');await page.waitForLoadState('networkidle')
+ await shot('lin')
+ await click('nav a:has-text("日志")')
+ await click('.journal a, .blog a')
+ await wait('article h2')
+ await click('nav a:has-text("相册")')
+ await click('.thumbnail')
+ await click('.thumbnail img')
+ await wait('.lightbox img')
+ const privateFile=await page.locator('.lightbox img').getAttribute('src')
+ const stranger=await browser.newContext()
+ assert.equal((await stranger.request.get(base+privateFile)).status(),404)
+ await page.keyboard.press('Escape')
+ await click('.top a[href="#xu"]');await wait('.gate #answer')
+ await fill('#answer','54');await click('.question button')
+ await wait('.shell .cover img');await page.waitForLoadState('networkidle')
+ await page.evaluate(async()=>{const image=new Image;image.src='/space/speed.png';await image.decode()})
+ await shot('xu')
+ await page.goto(local+'/space/#admin')
+ await wait('.key input')
+ await fill('.key input',readFileSync('./.data/local-admin-key.txt','utf8').trim())
+ await click('.key button');await wait('.tabs')
+ await shot('admin')
+ const api=page.request
+ const call=async d=>{
+  const r=await api.post(local+'/api/admin/spaces',{data:{...d,slug:'lin'}})
+  const result=await r.json();assert.equal(r.status(),200,result.error);return result
+ }
+ const state=async()=> (await (await api.get(local+'/api/admin/spaces')).json()).rooms.find(x=>x.slug==='lin')
+ const old=(await state()).config
+ const visitor=stranger.request
+ const testStamp='2011-09-11T02:01:03'
+ try{
+  await call({...old,action:'settings',mode:'question',question:'测试问题',answers:'xyz',theme:'pink'})
+  assert.equal((await visitor.post(local+'/api/space/lin/answer',{data:{answer:'xyz'}})).status(),200)
+  await call({...old,action:'settings',mode:'question',question:'换一道问题',answers:'abc'})
+  assert.equal((await (await visitor.get(local+'/api/space/lin')).json()).locked,true)
+  await call({...old,action:'settings',mode:'private'})
+  assert.equal((await (await visitor.get(local+'/api/space/lin')).json()).locked,true)
+  await call({...old,action:'settings',mode:'open'})
+  assert.equal((await (await visitor.get(local+'/api/space/lin')).json()).config.mode,'open')
+  const wav=Buffer.alloc(8044,128)
+  wav.write('RIFF');wav.writeUInt32LE(8036,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(8000,28);wav.writeUInt16LE(1,32);wav.writeUInt16LE(8,34);wav.write('data',36);wav.writeUInt32LE(8000,40)
+  await page.reload()
+  await wait('.themes')
+  await page.setInputFiles('input[accept^=".mp3"]',{name:'audio.wav',mimeType:'audio/wav',buffer:wav})
+  await page.setInputFiles('.form input[accept^="image"]','public/green.jpg')
+  await click('.save')
+  await wait('.feedback:not(.warn)')
+  const audio=(await state()).files.find(f=>f.kind==='song')
+  assert(audio)
+  const preview=await stranger.newPage()
+  await preview.goto(local+'/space/#lin')
+  await preview.click('.player button')
+  await preview.waitForFunction(()=>document.querySelector('audio').currentTime>0,null,{timeout:5000})
+  await preview.close()
+  assert.equal((await visitor.get(local+'/api/space/lin/file/'+audio.id,{headers:{Range:'bytes=0-30'}})).status(),206)
+  for(const kind of ['say','blog','note']){
+   const {id}=await call({action:'entry',kind,title:'测试',body:'文本',author:234,stamp:testStamp})
+   assert.equal((await state()).entries.find(x=>x.id===id).stamp,testStamp)
+   await call({action:'remove',id})
+  }
+  const r=await api.post(local+'/api/admin/spaces',{multipart:{payload:JSON.stringify({action:'entry',kind:'album',slug:'lin',title:'测试相册',stamp:testStamp}),image:{name:'night.jpg',mimeType:'image/jpeg',buffer:readFileSync('public/night.jpg')}}})
+  const {id}=await r.json()
+  const photo=(await state()).files.find(x=>x.owner===id)
+  assert(photo)
+  await call({action:'photo',id:photo.id,title:'夜晚',stamp:'2012-05-04T12:00:00'})
+  assert.equal((await state()).files.find(x=>x.id===photo.id).title,'夜晚')
+  await call({action:'remove',id})
+ }finally{await call({...old,action:'settings',answers:'6|六|6根|六根',removeBanner:true,removeTrack:true})}
+ assert.deepEqual(errors,[])
+ console.log('PASS')
+}catch(e){console.log(errors);await shot('failure');throw e}finally{await browser.close()}

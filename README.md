@@ -1,0 +1,29 @@
+# 长春音乐 ARG
+
+两个项目各自提供前端和 API，可独立运行。工作区根目录保留 Git 仓库。
+
+- [bbs](bbs/README.md) 包含论坛、会员和管理验证，原有配置已移到 bbs/.env。
+- [space](space/README.md) 包含个人空间、装扮、访问权限和内容管理。空间使用本地虚拟角色数据，不需要访客注册。
+- bbs/.data 和 space/.data 均为私有数据目录。备份时请包含这两个目录、bbs/.env 和远程帖子库。不要把整个工作区当作静态网站发布。
+
+## 本机运行
+
+使用 Node.js 22.23 或更高版本。在两个 PowerShell 窗口中分别从工作区根目录启动。已有依赖和构建结果时可直接进入相应目录执行 `npm.cmd start`。
+
+```powershell
+Set-Location bbs
+npm.cmd ci
+npm.cmd run build
+npm.cmd start
+```
+
+```powershell
+Set-Location space
+npm.cmd ci
+npm.cmd run build
+npm.cmd start
+```
+
+打开 [宽街社区](http://127.0.0.1:3100/) 或 [个人空间](http://127.0.0.1:3200/space/#lin)。管理入口是 /#admin 和 /space/#admin。两个项目分别使用各自目录中的管理密钥。
+
+开发时保持对应后端运行，在项目目录另开终端执行 `npm.cmd run dev`。论坛开发地址为 http://localhost:5173/ ，空间开发地址为 http://localhost:5174/space/ 。修改后端后重启对应服务。
