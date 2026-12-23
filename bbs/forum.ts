@@ -1,7 +1,7 @@
-export type Post={audience:number[],files:Attachment[],removed:number,id:string,parent:string|null,board:number,title:string,author:string,body:string,stamp:string,pic:number|null,views:number,quoted:number,replyto:string|null,digest:number}
+export type Post={comments?:{id:number,author:string,stamp:string,body:string}[],audience:number[],files:Attachment[],removed:number,id:string,parent:string|null,board:number,title:string,author:string,body:string,stamp:string,pic:number|null,views:number,quoted:number,replyto:string|null,digest:number}
 export type Profile={groups?:number[],name:string,uid:number,joined:string,signature:string,avatar:number,virtual?:boolean,portrait?:string,medals?:number[],rank?:string}
 export const localTime=(stamp=Date.now())=>new Date(stamp+28800000).toISOString().slice(0,19)
-export const date=(x:Post)=>localTime(Date.parse(x.stamp)).replace('T',' ').slice(0,16)
+export const date=(x:{stamp:string})=>localTime(Date.parse(x.stamp)).replace('T',' ').slice(0,16)
 export const link=(x:Post)=>'#t/'+(x.parent||x.id)
 export const excerpt=(x:Post)=>{const text=x.body.replace(/\[quote\][\s\S]*?\[\/quote\]/gi,'').trim()||'（引用内容）';return text.length>240?text.slice(0,240)+'…':text}
 

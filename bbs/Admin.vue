@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const spaceAdmin='http://'+location.hostname+':3200/space/#admin'
 import {ref,computed,watch} from 'vue'
+import RefreshAdmin from './RefreshAdmin.vue'
 import PostOptions from './PostOptions.vue'
 import {type Group,options,request} from './forum'
 import Avatar from './Avatar.vue'
@@ -87,7 +88,7 @@ function reply(x:Post){change(2);parent.value=x.id}
 <input v-model="key" type="password" autocomplete="off" required placeholder="管理密钥"> <button class="send" :disabled="busy">进入后台</button>
 </form>
 <template v-else>
-<div class="tabs"><button v-for="(t,i) in ['虚拟会员','发表主题','代发回复','主题管理','身份组','回收站']" :class="{here:tab===i}" @click="change(i)">{{t}}</button>　<a :href="spaceAdmin">空间管理 »</a></div>
+<div class="tabs"><button v-for="(t,i) in ['虚拟会员','发表主题','代发回复','主题管理','身份组','回收站','刷新事件']" :class="{here:tab===i}" @click="change(i)">{{t}}</button>　<a :href="spaceAdmin">空间管理 »</a></div>
 <div v-if="tab===0" class="directory">
 <div class="roster"><button @click="edit()">＋ 新建虚拟会员</button>
 <input placeholder="搜索会员" v-model="search">
@@ -140,6 +141,7 @@ function reply(x:Post){change(2);parent.value=x.id}
 <form v-if="member" @submit.prevent="send('admin/groups',{name:member,ids})">
 <div class="groups"><label v-for="g in groups.filter(g=>g.id!==1)"><input type="checkbox" v-model="ids" :value="g.id">{{g.name}}</label></div>
 <button class="send" :disabled="busy">保存身份组</button></form></div></div>
+<RefreshAdmin v-else-if="tab===6" :reload="reload"/>
 <div v-else class="manageList">
 已删除的主题恢复后，其未单独删除的回复也会恢复。
 <div v-for="x in trash"><button class="right" @click="send('admin/trash',{id:x.id,restore:true})">恢复</button>

@@ -242,3 +242,87 @@ dd{margin-left:58px}
 .details p{font-size:12px;margin:4px 0 22px}
 .publish h3{margin-bottom:14px}
 .manage .tabs button{padding:6px 12px}
+
+/* 帖内回复 */
+.actions.lower{margin-top:12px}
+.actions.lower .right{line-height:32px}
+.actions.lower>button,.actions.lower>button:first-of-type,.rapid .send,.winBar .send{background:#177ccc url(/skin/strip8.png) repeat-x;border:1px solid #1166ae;color:white;border-radius:0;font:bold 14px/22px SimSun;padding:4px 15px}
+.rapid .send,.winBar .send{font:12px/20px Tahoma,SimSun;padding:1px 10px}
+.foot{font-weight:normal;line-height:24px;border-color:#e5edf2}
+.foot button{color:#456281;background:none;padding:2px 0;margin-right:14px;border:0}
+.foot button:hover{color:#f60}
+.foot button:before{display:inline-block;content:'≡';font:bold 14px/12px Arial;background:#7eb6e8;border:1px solid #70a9df;color:#fff;width:12px;margin-right:6px;vertical-align:middle}
+.foot .answer:before{border-radius:2px 2px 0 5px}
+.foot .remark:before{box-shadow:-2px 2px #abd2ef}
+.reTitle{display:block;font-size:14px;word-wrap:break-word}
+.postmain .citation{background:#f8f9fa;border:0;border-top:2px solid #74b5ee;margin:4px 0 27px;padding:11px 50px 11px 63px;font:14px/1.8 Tahoma,SimSun;color:#555;position:relative}
+.postmain .citation>a{margin:1px 0 3px;display:block;text-decoration:underline;font:12px/20px Tahoma,SimSun;color:#84949d}
+.postmain .citation:before,.postmain .citation>span:after{font:bold 68px/60px Georgia;color:#dceaf6}
+.postmain .citation:before{content:'“';position:absolute;left:15px;top:4px}
+.postmain .citation>span:after{content:'”';position:absolute;margin-left:22px}
+.postmain .citation span a{display:inline}
+.remarks{border-top:1px dashed #d5e4ef;padding:8px 0;color:#555;word-wrap:break-word}
+.remarks strong{color:#366999}
+.remarks>div{padding:6px 0;white-space:pre-wrap;border-bottom:1px dotted #e2e9ee}
+.remarks>div>a{font-weight:bold}
+.rapid{border:1px solid #74addd;background:#f7fafc}
+.rapid aside{background:none;border:0;padding:18px 20px}
+.rapid aside .avatar{margin:0 0 10px;width:124px;height:124px;box-shadow:0 2px 4px #ccd6dc}
+.rapid .replyrow form{padding:22px 18px 20px}
+.rapid label input{vertical-align:middle}
+.replyWindow{width:622px;max-width:95%;max-height:92%;overflow:auto;box-shadow:0 0 0 8px rgba(0,0,0,.19);border:none;padding:10px;color:#333;background:#fff;font:12px/1.5 Tahoma,SimSun}
+.replyWindow::backdrop{background:transparent}
+.winHead{height:28px;color:#23649c;font:bold 14px/20px SimSun}
+.winHead button{background:#aaa;color:white;border:none;border-radius:2px;padding:0;width:20px;height:20px;font:bold 15px Arial}
+.winHead button:hover{background:#df6544}
+.reLine{margin:1px 0 10px;word-wrap:break-word}
+.reLine input{width:85%}
+.origin{padding:0 0 0 16px;margin-bottom:14px;color:#666;max-height:72px;overflow:auto;word-wrap:break-word}
+.origin:before,.origin>div:after{color:#ccc;font:bold 26px/18px Georgia}
+.origin:before{content:'“';float:left;margin-left:-16px}
+.origin>div:after{content:'”';vertical-align:middle}
+.origin>a{color:#888}
+.winBar{border-top:1px solid #ccc;background:#fafafa;margin:0 -10px -10px;padding:9px 10px;line-height:24px}
+.replyEditor .composer{position:relative;background:#fff;border:1px solid #9ab4cc}
+.replyWindow .composer{border-color:#bbb}
+.replyEditor .tools{padding:1px 3px;height:26px;line-height:23px;background:#eff5fa}
+.replyWindow .tools{background:#fafafa;border-color:#eee}
+.replyEditor .tools a{margin:0 6px;color:#333}
+.replyEditor .tools button{padding:0;width:24px;height:22px;vertical-align:top;font:bold 14px Georgia;color:#424242;text-decoration:none}
+.replyEditor .tools .inkBtn{text-decoration:underline;text-decoration-color:#e05c2b;text-decoration-thickness:3px}
+.replyEditor .tools button:nth-of-type(8){color:#317bb3}
+.replyEditor svg{width:16px;height:16px;vertical-align:middle}
+.replyEditor textarea{padding:5px;margin:0;height:112px;resize:vertical;box-shadow:none;border:0;outline:0;font:14px/1.6 Tahoma,SimSun}
+.replyWindow textarea{height:130px}
+.replyEditor textarea:focus{box-shadow:inset 0 0 2px #a5c7dd}
+.replyEditor.advanced textarea{height:235px}
+.replyEditor.short textarea{height:46px}
+.smileBox{position:absolute;top:25px;left:116px;width:202px;padding:5px;background:white;border:1px solid #94b7d0;box-shadow:2px 3px 6px #b7c4ce;z-index:1}
+.smileBox button{padding:3px;background:white;border:1px solid white}
+.smileBox button:hover{border-color:#94b7d0;background:#eaf5ff}
+.smileBox svg{width:23px;height:23px}
+.content code{display:block;padding:8px 14px;background:#f4f6f8;border:1px solid #dde6ef;white-space:pre-wrap}
+
+/* Discuz 式分页选单 */
+.face.tuzki{vertical-align:middle;max-width:96px;max-height:96px;width:auto;height:auto}
+.manage img.tuzki,.manage .facePicker img{margin:0}
+.facePicker{font:12px/1.5 Tahoma,SimSun;text-align:left}
+.facePicker .packTabs{border-bottom:1px solid #b9cfde;white-space:nowrap;margin:0 0 4px}
+.facePicker .packTabs button,.facePicker .packPages button{font:12px/20px SimSun;color:#27618b;width:auto;padding:0 5px;background:none;border:1px solid transparent}
+.facePicker .packTabs button[aria-pressed=true]{background:white;border-color:#b9cfde #b9cfde white;margin-bottom:-1px;color:#333;font-weight:bold}
+.facePicker .packTabs button:hover,.facePicker .packPages button:hover{color:#f60}
+.facePicker .baseFaces{margin:0;text-align:center}
+.facePicker .baseFaces button{height:29px;width:30px;padding:2px}
+.facePicker.rabbits{width:254px;padding:6px;background:#fff}
+.facePicker .rabbitGrid{width:240px;min-height:135px;margin:0;font-size:0}
+.facePicker .rabbitGrid button{width:30px;height:27px;padding:0;vertical-align:top;background:white;border:1px solid white}
+.facePicker .rabbitGrid button:hover,.facePicker .rabbitGrid button:focus{border-color:#67a6d6;background:#eaf5ff}
+.facePicker .rabbitGrid img{max-width:22px;max-height:22px;vertical-align:middle}
+.facePicker .packPages{margin:3px 0 0;border-top:1px solid #e0eaf2;text-align:right;color:#777}
+.facePicker .faceZoom{position:absolute;top:27px;right:100%;margin:0;width:106px;line-height:103px;text-align:center;pointer-events:none;background:white;border:1px solid #9fc4df;box-shadow:1px 2px 4px #bbc5cc;z-index:4}
+.faceZoom img{max-width:98px;max-height:98px;vertical-align:middle}
+.largePalette{padding-right:254px}
+.largePalette textarea{min-height:202px}
+.replyWindow .choosing textarea{min-height:202px}
+.replyWindow .choosing .preview{min-height:202px}
+.replyEditor .smileBox{z-index:5}

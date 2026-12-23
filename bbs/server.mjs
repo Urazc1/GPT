@@ -47,7 +47,7 @@ app.setErrorHandler((err,req,res)=>{
  console.error(err.code)
  res.code(err.statusCode||500).send({error:err.publicMessage||(err.statusCode===413?'最多 6 个文件，单个不超过 20 MB':'请求失败，请稍后重试')})
 })
-const {current,profiles,admin,actors,actor,groups,permissions}=members(app,query,remote,boards)
+const {refreshState,incoming,comments,current,profiles,admin,actors,actor,groups,permissions}=members(app,query,remote,boards)
 const table='kuanjie_bbs_posts_v1'
 const decode=p=>({...p,audience:JSON.parse(p.audience||'[]'),files:JSON.parse(p.files||'[]')})
 async function snapshot(req){
@@ -63,12 +63,22 @@ const media=uploads(app,remote,async(req,id,file)=>{
  const p=byId.get(id)
  return visible(p)&&p.files.includes(file)
 })
-app.get('/api/forum',async req=>{
+app.get('/api/forum',async(req,res)=>{
  const {all,me,manager,ids,visible}=await snapshot(req)
  const users=[...profiles(),...actors()].map(({virtual,...p})=>manager?{...p,virtual,groups:permissions(p.name)}:p)
- const posts=all.filter(visible).map(p=>({...p,files:media.metadata(p)}))
+ const posts=all.filter(visible).map(p=>({...p,comments:p.parent?comments.forPost.all(p.id):[],files:media.metadata(p)}))
  const trash=manager?all.filter(p=>p.removed).map(p=>({...p,files:[]})):[]
- return {boards,me,admin:manager,profiles:users,groups:groups(),myGroups:ids,posts,trash}
+ return {boards,me,...refreshState(req,res,me),requests:incoming(me).length,admin:manager,profiles:users,groups:groups(),myGroups:ids,posts,trash}
+})
+app.post('/api/comment',async(req,res)=>{
+ const {post,body}=req.body||{}
+ if(!current(req))return res.code(401).send({error:'请先登录再点评'})
+ if(typeof post!=='string'||typeof body!=='string'||!body.trim()||body.length>200)return res.code(400).send({error:'点评为 1 到 200 字'})
+ const {byId,visible,me}=await snapshot(req)
+ const target=byId.get(post)
+ if(!me||!target?.parent||!visible(target))return res.code(404).send({error:'楼层不可见或已被删除'})
+ comments.add.run(post,me,new Date().toISOString(),body.trim())
+ return {ok:true}
 })
 app.post('/api/read/:id',async(req,res)=>{
  const {byId,visible}=await snapshot(req)
@@ -104,7 +114,7 @@ async function submit(req,res){
  const role=typeof author==='string'?actor(author):null
  if(!author||acting&&role?.name!==author&&previous?.author!==author)return fail('请选择有效虚拟会员或保留原作者')
  const clean=k=>typeof data[k]==='string'?data[k].trim():''
- const title=parent?'':clean('title'),body=clean('body')
+ const title=parent?(acting?(previous?.title||''):clean('title')):clean('title'),body=clean('body')
  if(!Number.isInteger(board)||!boards[board]||body.length>3000||(!parent&&!title)||title.length>60)return fail('请检查版块、标题和正文')
  const audience=data.audience??previous?.audience??[]
  const valid=groups()

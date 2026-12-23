@@ -1,0 +1,115 @@
+// Exercise only a disposable SQLite forum, including a synthetic signed-in member.
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+import {DatabaseSync} from 'node:sqlite'
+import {randomBytes,createHash} from 'node:crypto'
+import {spawn} from 'node:child_process'
+import {mkdtempSync,cpSync,mkdirSync,rmSync} from 'node:fs'
+import {resolve,join,dirname} from 'node:path'
+import {once} from 'node:events'
+const root=resolve('.data')
+mkdirSync(root,{recursive:true})
+const dir=mkdtempSync(join(root,'reply-test-'))
+cpSync('dist',join(dir,'dist'),{recursive:true})
+const proc=spawn(process.execPath,[resolve('server.mjs')],{cwd:dir,env:{...process.env,LOCAL_ONLY:'1',PORT:'0'},stdio:['ignore','pipe','inherit']})
+let browser
+try{
+ const [log]=await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(()=>{throw Error('test server failed')})])
+ const url=String(log).match(/http:\/\/127\.0\.0\.1:\d+/)[0]
+ const db=new DatabaseSync(join(dir,'.data/local-members.db'))
+ const secret=randomBytes(32).toString('hex')
+ db.prepare("INSERT INTO members(name,avatar,joined) VALUES('白桦林',4,'2010-01-01T00:00:00.000Z')").run()
+ db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(secret).digest('hex'),1,Date.now()+600000)
+ db.close()
+ browser=await chromium.launch({channel:'chrome'})
+ const page=await browser.newPage({viewport:{width:1230,height:860}})
+ page.setDefaultTimeout(12000)
+ const errors=[]
+ page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
+ const visitor=await browser.newContext()
+ const posts=(await (await visitor.request.get(url+'/api/forum')).json()).posts
+ const reply=posts.find(x=>x.parent)
+ assert.equal((await visitor.request.post(url+'/api/comment',{data:{post:reply.id,body:'test'}})).status(),401)
+ await page.context().addCookies([{name:'kj_sid',value:secret,url}])
+ await page.goto(url+'/#t/'+reply.parent)
+ const quick=page.locator('.rapid textarea'),win=page.locator('.replyWindow[open]'),field=win.locator('textarea')
+ const second=page.locator('article').nth(1)
+ const shot=name=>page.screenshot({path:join(root,name+'.png')})
+ await page.click('.lower button:first-of-type')
+ const editor=page.locator('.editor')
+ await editor.getByText('兔斯基',{exact:true}).click()
+ await editor.locator('.rabbitGrid button').first().click()
+ assert.equal(await editor.locator('textarea').inputValue(),'{:7_423:}')
+ await editor.getByText('预览',{exact:true}).click()
+ await editor.locator('.preview .tuzki').waitFor()
+ await page.keyboard.press('Escape')
+ await quick.fill('页底草稿')
+ await second.locator('.answer').click()
+ await field.fill('谢谢分享，周末也去看看！')
+ await win.locator('[title="表情"]').click()
+ await win.locator('[title="大笑"]').click()
+ await shot('reply-window')
+ await win.locator('[title="表情"]').click()
+ await win.getByText('兔斯基',{exact:true}).click()
+ const icons=win.locator('.rabbitGrid img')
+ const loaded=[]
+ for(const count of [40,40,5]){
+  assert.equal(await icons.count(),count)
+  loaded.push(...await icons.evaluateAll(async images=>Promise.all(images.map(async i=>{await i.decode();return i.src}))))
+  if(loaded.length===40){
+   await win.locator('.rabbitGrid button').first().hover()
+   await win.locator('.faceZoom img').waitFor()
+   await shot('tuzki-menu')
+  }
+  if(loaded.length<85)await win.getByText('下页',{exact:true}).click()
+ }
+ assert.equal(new Set(loaded).size,85)
+ await win.locator('.rabbitGrid button').last().click()
+ assert.match(await field.inputValue(),/\{:7_507:\}/)
+ await page.keyboard.press('Escape')
+ await page.click('.lower button:last-child')
+ assert.equal(await win.locator('.origin').count(),0)
+ assert.equal(await field.inputValue(),'')
+ await page.keyboard.press('Escape')
+ await second.locator('.answer').click()
+ assert.match(await field.inputValue(),/大笑/)
+ await win.locator('.send').click()
+ const last=page.locator('article').last()
+ await last.locator('.citation').waitFor()
+ await last.locator('svg.face').waitFor()
+ await last.locator('img.tuzki[src$="icon20.gif"]').waitFor()
+ assert.equal(await quick.inputValue(),'页底草稿')
+ await shot('reply-result')
+ await last.locator('.citation a').click()
+ await second.locator('.remark').click()
+ await field.fill('这条点评不会新增楼层。')
+ await win.locator('.send').click()
+ await second.locator('.remarks').waitFor()
+ await page.reload()
+ await second.locator('.remarks').waitFor()
+ await last.locator('.tuzki').waitFor()
+ await last.locator('.answer').click()
+ await win.locator('.origin .tuzki').waitFor()
+ await page.keyboard.press('Escape')
+ assert.equal(await page.locator('article').count(),3)
+ await second.locator('.answer').click()
+ await win.getByText('取消引用').click()
+ await field.fill('只回复作者')
+ await field.press('Control+Enter')
+ await last.locator('.direct').waitFor()
+ await quick.fill('普通跟帖')
+ await page.click('.rapid [title="表情"]')
+ await page.click('.rapid .packTabs button:last-child')
+ await page.locator('.rapid .rabbitGrid button').first().click()
+ await page.click('.rapid .send')
+ await page.waitForSelector('article:nth-of-type(5)')
+ await last.locator('.tuzki').waitFor()
+ assert.equal(await last.locator('.citation,.direct').count(),0)
+ assert.equal((await page.request.post(url+'/api/comment',{data:{post:reply.id,body:'一'.repeat(201)}})).status(),400)
+ assert.deepEqual(errors,[])
+ console.log('PASS')
+}finally{
+ await browser?.close()
+ if(proc.exitCode===null){const exit=once(proc,'exit');proc.kill();await exit}
+ if(dirname(dir)===root&&dir.startsWith(join(root,'reply-test-')))rmSync(dir,{recursive:true,force:true,maxRetries:3})
+}

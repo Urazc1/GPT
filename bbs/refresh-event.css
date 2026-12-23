@@ -1,0 +1,31 @@
+#app.kjInterference{filter:url(#kjSplit)}
+html.kjLocked{overflow:hidden}
+.kjDamage{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:90}
+.kjDamage i{position:absolute;display:block;min-height:2px;background:#050608}
+.kjDamage.severe{background:repeating-linear-gradient(transparent 0,transparent 3px,rgba(0,9,25,.1) 3px,rgba(0,9,25,.1) 4px)}
+button.kjRefresh{position:fixed;bottom:4px;left:4px;z-index:91;border:0;min-width:30px;min-height:24px;padding:4px;background:transparent;font:10px/1 SimSun,serif;color:#e3edf3}
+button.kjRefresh:hover{filter:none;color:#d4e3ec}
+button.kjRefresh.kjStep1{font-size:17px;color:#b2c7d2}
+button.kjRefresh.kjStep2{font-size:36px;color:#668396;text-shadow:1px 0 cyan,-1px 0 #d91b42}
+button.kjRefresh.kjStep3{font-size:min(10vw,16vh);color:#102538;text-shadow:3px 1px #04c5cf,-3px -1px #cb1538}
+button.kjRefresh.kjStep4{font:bold min(24vw,37vh)/1 SimSun,serif;color:#070708;text-shadow:7px 2px #00dae7,-7px -2px #e60c45}
+dialog.kjTakeover{position:fixed;top:0;left:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:hidden}
+dialog.kjTakeover::backdrop{background:rgba(0,3,9,.35)}
+.kjCover,.kjQuestion{display:block;width:100%;height:100%;padding:0;border:0}
+.kjTracking #app.kjInterference{filter:url(#kjSplit) grayscale(.93) brightness(.72)}
+.kjTracking .kjDamage{filter:grayscale(.95)}
+button.kjCover,button.kjCover:hover{position:relative;background:rgba(7,9,7,.67);filter:none;cursor:pointer;font-size:min(50vw,96vh);outline:none}
+.kjCover svg{display:block;width:100%;height:100%;fill:#dedfd2;stroke:#dedfd2;stroke-width:.3px;font-family:SimSun,serif;font-weight:bold;filter:blur(.7px) drop-shadow(-1px 0 rgba(149,72,58,.5)) drop-shadow(2px 0 rgba(86,137,133,.45)) drop-shadow(0 0 7px rgba(219,230,193,.34))}
+.kjSnow{position:absolute;top:0;left:0;bottom:0;right:0;background:
+ radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.48) 100%),
+ repeating-linear-gradient(transparent 0,transparent 2px,rgba(10,13,9,.22) 2px,rgba(10,13,9,.22) 3px),
+ linear-gradient(transparent 19%,rgba(0,0,0,.19) 19.1%,transparent 20%,transparent 66%,rgba(0,0,0,.16) 66.1%,transparent 66.4%,rgba(0,0,0,.23) 66.6%,transparent 68%)}
+.kjQuestion{display:table;background:rgba(0,4,12,.78)}
+.kjBox{width:370px;max-width:96%;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:3px 3px 22px;background:#ece9d8;border:2px outset #faf9ed;box-shadow:3px 4px #000;text-align:center;color:#000;font:14px/1.5 SimSun,serif}
+.kjCaption{background:#073d9e linear-gradient(90deg,#071f73,#448ed4);text-align:left;color:#fff;font:bold 13px/25px SimSun,sans-serif;padding-left:7px}
+.kjPrompt{margin:27px 0 28px;font-size:20px}
+.kjPrompt span{display:inline-block;vertical-align:middle;margin-right:18px;width:36px;border:2px outset white;border-radius:50%;background:#1548ad;color:#fff;font:bold 30px/32px Georgia,serif}
+.kjAnswers button{background:#ece9d8;color:black;border:2px outset #fffdf3;box-shadow:1px 1px #484739;width:24%;height:29px;padding:0;margin:0 2%;font:14px SimSun,serif}
+.kjAnswers button:focus{outline:1px dotted black;outline-offset:-5px}
+.kjAnswers button:active{border-style:inset}
+.kjAnswers button:nth-child(2){text-shadow:-1px 0 #ff4560,1px 0 #4de5eb}
