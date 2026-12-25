@@ -1,0 +1,528 @@
+/* The Win7 SP1 DWM atlas contains both the reflection map and caption parts.
+   Source coordinates are in physical pixels at 96 dpi. */
+:root {
+  --dwm: url("./assets/aero/dwm.png");
+}
+#app {
+  background: #000;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .boot.welcome:not(.login-leave-active) {
+    animation: screen-in 90ms ease-out both;
+  }
+  .boot.welcome.login-leave-active {
+    transition: opacity 0.38s ease-in;
+  }
+  .boot.welcome.login-leave-to {
+    opacity: 0;
+  }
+  /* The desktop stays hidden until the welcome layer has left the DOM. */
+  .desktop.from-login {
+    animation: screen-in 0.46s ease-out 80ms backwards;
+  }
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.window,
+.glass-dialog,
+.task {
+  isolation: isolate;
+  --glass-x: 0px;
+  --glass-y: 0px;
+  --glass-opacity: 0.84;
+  background-color: rgba(126, 172, 215, 0.34);
+  backdrop-filter: blur(8px) saturate(1.15);
+}
+.window,
+.glass-dialog {
+  border: 1px solid rgba(9, 23, 32, 0.86);
+  box-shadow:
+    inset 0 0 0 1px #ffffffae,
+    0 1px 3px #0006,
+    0 7px 19px 2px #0006;
+  background-image:
+    linear-gradient(#fafcff57, #fff1 11px, transparent 28px),
+    linear-gradient(90deg, #fff3, transparent 8px calc(100% - 8px), #fff3);
+}
+.window {
+  display: flex;
+  flex-direction: column;
+  outline: none;
+  padding: 0 7px 7px;
+  border-radius: 7px;
+  color: #14273d;
+}
+.window:is(.max),
+.task {
+  --glass-x: 0px !important;
+  --glass-y: 0px !important;
+}
+.window.max {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.window.max .controls {
+  margin-right: 2px;
+}
+.window:not(.front, [data-motion="close"]),
+.window.inactive {
+  --glass-opacity: 0.57;
+  background-color: rgba(192, 207, 222, 0.56);
+  border-color: #3a444bd9;
+  box-shadow:
+    inset 0 0 0 1px #ffffff8c,
+    0 1px 3px #0004,
+    0 4px 13px #0005;
+}
+/* Region (555,0)–(1357,604). Displace the glass with the window while
+   maintaining a single reflection across title, sides and lower border. */
+.window::before,
+.glass-dialog::before,
+.task::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: var(--dwm);
+  background-size: 169.202vw 129.14vh;
+  background-position: calc(-69.202vw - var(--glass-x) * 0.6 - 1px)
+    calc(var(--glass-y) * -0.6);
+  background-repeat: no-repeat;
+  opacity: var(--glass-opacity);
+  pointer-events: none;
+}
+.glass-dialog::before {
+  background-size: 169.202% 129.14%;
+  background-position: right top;
+}
+.window::after,
+.glass-dialog::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  width: min(100%, 228px);
+  height: min(100%, 175px);
+  background: var(--dwm) -327px 0 no-repeat;
+  opacity: 0.8;
+}
+.window.max::after {
+  display: none;
+}
+.window header,
+.glass-dialog header {
+  display: flex;
+  align-items: center;
+  position: relative;
+  height: 29px;
+  gap: 5px;
+  flex: none;
+  color: black;
+  touch-action: none;
+  text-shadow:
+    0 0 3px white,
+    0 0 6px white,
+    0 0 9px white;
+}
+.window header span:not(.ico),
+.glass-dialog header span:not(.ico) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  padding: 6px 11px;
+  margin-left: -11px;
+  background: radial-gradient(
+    ellipse closest-side,
+    #ffffffba 30%,
+    transparent 100%
+  );
+}
+.window header .ico,
+.glass-dialog header .ico {
+  position: relative;
+  z-index: 1;
+}
+.controls {
+  display: flex;
+  position: relative;
+  align-self: flex-start;
+  margin-left: auto;
+  flex: none;
+  top: -1px;
+  --min-y: -88px;
+  --max-y: -352px;
+  --close-x: -83px;
+  --close-y: -568px;
+}
+.window.max .controls {
+  top: 0;
+}
+.window:is(.inactive, :not(.front, [data-motion="close"])) .controls {
+  --min-y: -264px;
+  --max-y: -176px;
+  --close-x: -134px;
+  --close-y: 0px;
+}
+.controls button {
+  width: 27px;
+  height: 20px;
+  position: relative;
+  --bx: -83px;
+  --by: var(--min-y);
+  --gx: 0px;
+  --gy: -596px;
+  --gw: 14px;
+  --row: 0;
+  --glow-x: -83px;
+  --glow-y: -440px;
+  --glow-width: 49px;
+  padding: 0;
+  background: none;
+}
+.controls button:nth-child(2) {
+  --by: var(--max-y);
+  --gx: -15px;
+  --gy: -60px;
+  --gw: 16px;
+}
+.controls button.restore {
+  --gx: 0px;
+  --gy: -540px;
+  --gw: 14px;
+}
+.controls button:last-child {
+  width: 46px;
+  --bx: var(--close-x);
+  --by: var(--close-y);
+  --gx: 0px;
+  --gy: -484px;
+  --gw: 13px;
+  --glow-x: -261px;
+  --glow-y: 0px;
+  --glow-width: 66px;
+}
+.controls button:only-child {
+  --by: -656px;
+}
+.controls button:hover {
+  --row: 1;
+  z-index: 1;
+}
+.controls button:active {
+  --row: 2;
+}
+.controls button::before,
+.controls button::after,
+.controls button i {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background-image: var(--dwm);
+  background-repeat: no-repeat;
+}
+.controls button::before {
+  width: 31px;
+  height: 22px;
+  clip-path: inset(1px 0 0);
+  left: -2px;
+  top: -1px;
+  background-position: var(--bx) calc(var(--by) - var(--row) * 22px);
+}
+.controls button:last-child::before {
+  width: 51px;
+}
+.controls button::after {
+  width: var(--gw);
+  height: 14px;
+  top: 3px;
+  left: calc(50% - var(--gw) / 2);
+  background-position: var(--gx) calc(var(--gy) - var(--row) * 14px);
+}
+.controls button i {
+  top: -10px;
+  left: calc(50% - var(--glow-width) / 2);
+  width: var(--glow-width);
+  height: 40px;
+  opacity: 0;
+  background-position: var(--glow-x) var(--glow-y);
+  transition: opacity 0.12s ease-out;
+}
+.controls button:hover i {
+  opacity: 1;
+}
+.controls button:active i {
+  opacity: 0.5;
+}
+.window:is(.inactive, :not(.front, [data-motion="close"]))
+  .controls
+  button:not(:hover)::after {
+  opacity: 0.67;
+}
+.window.ie .inside {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  overflow: hidden;
+}
+.ie header {
+  height: 21px;
+}
+.ie header > span {
+  visibility: hidden;
+}
+.ie header .controls {
+  margin-left: auto;
+}
+.basic .window,
+.basic .glass-dialog {
+  background: #b7cde3;
+  backdrop-filter: none;
+}
+.basic :is(.window, .glass-dialog, .task)::before,
+.basic :is(.window, .glass-dialog)::after {
+  display: none;
+}
+@media (max-width: 640px) {
+  .window {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    --glass-x: 0px !important;
+    --glass-y: 0px !important;
+  }
+  .controls button {
+    height: 26px;
+  }
+}
+/* TaskBand2 (1014) is a ten-state strip. 1028 is the top edge of a
+   composited taskbar, 1060 and 1062 are the clock and overflow states. */
+.task {
+  z-index: 50001;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  color: white;
+  background-color: rgba(40, 78, 109, 0.43);
+  background-image:
+    url("./assets/aero/1028.png"),
+    linear-gradient(#ffffff24, #ffffff04 47%, #213b551a 50%, #192f4826);
+  background-repeat: repeat-x, no-repeat;
+  box-shadow:
+    inset 0 1px 0 #0008,
+    inset 0 2px #fff8;
+  font-size: 12px;
+}
+.task::before {
+  background-position: -69.202vw calc(40px - 100vh);
+  opacity: 0.85;
+}
+.task .orb {
+  flex: 0 0 55px;
+}
+.tasks {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tasks button {
+  height: 40px;
+  flex: 0 0 60px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  --lamp: #57ceff;
+  --hotspot: 50%;
+}
+.tasks button.running,
+.tasks button:hover {
+  background-image: url("./assets/aero/1014.png");
+  background-repeat: no-repeat;
+  background-size: 100% 1000%;
+}
+.tasks .running {
+  background-position: center 0;
+}
+.tasks .current {
+  background-position: center 33.333%;
+}
+.tasks button:hover {
+  background-position: center 11.111%;
+}
+.tasks .current:hover {
+  background-position: center 44.444%;
+}
+.tasks button:active {
+  background-position: center 55.555%;
+}
+.tasks [data-task="pc"] {
+  --lamp: #ffdc5b;
+}
+.tasks [data-task="music"] {
+  --lamp: #ff8522;
+}
+.tasks [data-task="qq"] {
+  --lamp: #ff6867;
+}
+.tasks [data-task="photos"] {
+  --lamp: #99ff6a;
+}
+.tasks button::before {
+  content: "";
+  position: absolute;
+  inset: 1px 2px 1px;
+  border-radius: 3px;
+  background: radial-gradient(
+    ellipse 44px 30px at var(--hotspot) 115%,
+    #fff9 0,
+    var(--lamp) 25%,
+    transparent 92%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s;
+}
+.tasks button:hover::before {
+  opacity: 0.85;
+}
+.tasks .ico {
+  width: 32px;
+  height: 32px;
+  filter: drop-shadow(0 1px 1px #0006);
+}
+.tasks button:active .ico {
+  top: 1px;
+}
+.task button {
+  color: inherit;
+}
+.task .tray,
+.task .clock-button {
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.tray {
+  width: 24px;
+}
+.tray img {
+  width: 16px;
+  height: 16px;
+  filter: drop-shadow(0 1px 1px #001a39aa);
+}
+button.tray:hover {
+  background: #d7ebff28;
+  box-shadow: inset 0 0 0 1px #ffffff59;
+  border-radius: 3px;
+}
+.clock-button {
+  width: 77px;
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  line-height: 16px;
+  text-shadow: 0 1px 2px #163652;
+}
+.clock-button:hover,
+.clock-button:active {
+  background: url("./assets/aero/1060.png") center 50% /100% 300% no-repeat;
+}
+.clock-button:active {
+  background-position: center bottom;
+}
+.overflow-toggle {
+  flex: none;
+  width: 21px;
+  height: 20px;
+  background: url("./assets/aero/1062.png") center top no-repeat;
+}
+.overflow-toggle:hover {
+  background-position: center -20px;
+}
+.overflow-toggle:active,
+.overflow-toggle[aria-expanded="true"] {
+  background-position: center -40px;
+}
+.tray-more {
+  position: absolute;
+  bottom: 42px;
+  right: 130px;
+  padding: 8px 12px;
+  background: white;
+  color: #222;
+  box-shadow:
+    0 3px 12px #0007,
+    inset 0 0 0 5px #cbdceb;
+  border: 1px solid #314b5d;
+  border-radius: 5px;
+}
+.tray-more button:hover {
+  background: #e4f2fb;
+}
+.peek {
+  flex: none;
+  width: 15px;
+  height: 40px;
+  padding: 0;
+  border-left: 1px solid #263749;
+  box-shadow:
+    inset 1px 0 #ffffff9c,
+    inset -1px 0 #ffffff6b;
+  background: linear-gradient(
+    138deg,
+    #edfaff6b,
+    #edfaff4a 38%,
+    #edfcff1f 41%,
+    #2e466000 65%,
+    #91cfff59
+  );
+}
+.peek:hover {
+  background-color: #c0eaff57;
+}
+.basic .task {
+  background: #214667;
+  box-shadow: inset 0 1px #fff6;
+}
+@media (max-width: 640px) {
+  .task {
+    gap: 0;
+  }
+  .task .orb {
+    flex-basis: 48px;
+    background-position-x: center;
+  }
+  .tasks button {
+    flex-basis: 42px;
+  }
+  .task .wide-tray {
+    display: none;
+  }
+  .clock-button {
+    width: 67px;
+    font-size: 11px;
+  }
+  .task .tray-more {
+    right: 50px;
+  }
+}

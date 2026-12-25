@@ -1,0 +1,29 @@
+{
+  "name": "xch-desktop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "vue-tsc --noEmit",
+    "build": "node tools/boot-sprite.mjs && node tools/system-art.mjs && vite build && node tools/portable.mjs",
+    "test": "node --experimental-strip-types --test tests/core.mjs",
+    "test:e2e": "node tests/play.mjs",
+    "test:aero": "node tests/aero.mjs",
+    "test:boot": "node tests/boot.mjs",
+    "test:ra2": "node tests/ra2.mjs",
+    "test:skins": "node tests/skins.mjs",
+    "test:extra": "node tests/extra.mjs",
+    "format": "prettier --write src tests tools vite.config.ts"
+  },
+  "dependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "5.2.4",
+    "playwright": "1.58.2",
+    "prettier": "^3.9.7",
+    "typescript": "5.9.3",
+    "vite": "6.4.6",
+    "vue-tsc": "*"
+  }
+}
