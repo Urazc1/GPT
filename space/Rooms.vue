@@ -2,13 +2,13 @@
 import {ref,computed,watch} from 'vue'
 import Replies from './Replies.vue'
 import Portrait from './Portrait.vue'
-const p=defineProps(['page','detail','owner','items','photos','href','stamp','src','slug'])
+const p=defineProps(['page','detail','owner','items','photos','href','stamp','src','slug','room','matchesText'])
 defineEmits(['open'])
 const list=ref(true),asc=ref(false),month=ref(''),query=ref(''),all=ref(false),num=ref(1)
 const rows=computed(()=>p.items(p.page))
 const months=computed(()=>[...new Set(rows.value.map(x=>x.stamp.slice(0,7)))])
 const filtered=computed(()=>{
- const data=rows.value.filter(x=>x.stamp.startsWith(month.value)&&(x.title+x.body).includes(query.value.trim()))
+ const data=rows.value.filter(x=>x.stamp.startsWith(month.value)&&p.matchesText(x,query.value))
  return asc.value?data.reverse():data
 })
 const show=computed(()=>filtered.value.slice(10*num.value-10,num.value*10))
@@ -47,7 +47,7 @@ watch(()=>p.detail,x=>{if(x)all.value=false})
 <b>{{month||'全部'}}{{page==='say'?'说说':'日志'}} ({{filtered.length}})</b></template></div>
 <article v-if="detail&&page==='blog'"><h2>{{detail.title}}</h2><small>{{owner.name}}　|　{{stamp(detail)}}　个人日记</small><p>{{detail.body}}</p><Replies :key="detail.id" :entry="detail" :slug="slug" :link="href(page,detail)"/></article>
 <template v-else-if="page==='say'">
-<div class="say" v-for="x in detail?[detail]:show" :key="x.id"><Portrait :p="owner"/><div><a :href="href('profile')">{{owner.name}}</a>：{{x.body}}<Replies :entry="x" :slug="slug" :link="href(page,x)"/></div></div>
+<div class="say" v-for="x in detail?[detail]:show" :key="x.id"><Portrait :p="owner"/><div><a :href="href('profile')">{{owner.name}}</a>：{{x.body}}<Replies :room="room" :entry="x" :slug="slug" :link="href(page,x)"/></div></div>
 </template>
 <div v-else-if="list" class="journal"><div v-for="x in show"><small class="right">{{stamp(x)}}　▤</small><a :href="href(page,x)">◇　{{x.title}}</a></div></div>
 <template v-else><div class="blog" v-for="x in show" :key="x.id"><a :href="href(page,x)">{{x.title}}</a><p>{{x.body.slice(0,180)}}</p><a :href="href(page,x)">查看全文 »</a><Replies compact :entry="x" :slug="slug" :link="href(page,x)"/></div></template>

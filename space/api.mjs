@@ -3,6 +3,7 @@ import {randomBytes,randomUUID,createHash} from 'node:crypto'
 import {mkdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {initial} from './initial.mjs'
+import {conversations} from './conversations.mjs'
 import {readSubmission} from './uploads.mjs'
 import {chinaTime} from './management.mjs'
 import {samplePhoto} from './pictures.mjs'
@@ -19,6 +20,8 @@ export function registerSpaces(app,{admin,actors,test}){
  const db=new DatabaseSync(dir+(test?'local-spaces.db':'spaces.db'))
  db.exec(`CREATE TABLE IF NOT EXISTS spaces(slug TEXT PRIMARY KEY,uid INTEGER UNIQUE,settings TEXT,salt TEXT,answers TEXT);
  CREATE TABLE IF NOT EXISTS entries(id TEXT PRIMARY KEY,slug TEXT,kind TEXT,stamp TEXT,title TEXT,body TEXT,author INTEGER);
+ CREATE TABLE IF NOT EXISTS space_updates(name TEXT PRIMARY KEY);
+ CREATE TABLE IF NOT EXISTS say_replies(entry TEXT REFERENCES entries(id) ON DELETE CASCADE,stamp TEXT,author INTEGER,body TEXT,PRIMARY KEY(entry,stamp));
  CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY,slug TEXT,owner TEXT,kind TEXT,stamp TEXT,title TEXT,mime TEXT,bytes BLOB);`)
  const run=(sql,...args)=>db.prepare(sql).run(...args)
  const one=(sql,...args)=>db.prepare(sql).get(...args)
@@ -39,6 +42,29 @@ export function registerSpaces(app,{admin,actors,test}){
    }
   })
  }
+ // Apply once to fresh and existing spaces. Never recreate deleted sample posts.
+ const update='autumn-2011'
+ transaction(()=>{
+  if(!run('INSERT OR IGNORE INTO space_updates VALUES(?)',update).changes)return
+  for(const {slug,uid,entries} of initial){
+   for(const [stamp,body,replies] of conversations[slug]||[]){
+    let id
+    if(body===null){
+     const original=entries.find(e=>e[0]==='say'&&e[1]===stamp)
+     if(!original)throw Error('Missing sample at '+stamp)
+     id=one("SELECT id FROM entries WHERE slug=? AND kind='say' AND stamp=? AND author=? AND body=?",slug,stamp,uid,original[3])?.id
+     if(!id)continue
+    }else{
+     if(one("SELECT id FROM entries WHERE slug=? AND kind='say' AND (stamp=? OR body=?)",slug,stamp,body))continue
+     id=randomUUID()
+     run("INSERT INTO entries VALUES(?,?,'say',?,'',?,?)",id,slug,stamp,body,uid)
+    }
+    for(const [time,author,text] of replies){
+     run('INSERT INTO say_replies VALUES(?,?,?,?)',id,stamp.slice(0,11)+time+':00',author,text)
+    }
+   }
+  }
+ })
  const access=new Map(),attempts=new Map()
  const allowed=(req,r)=>{
   const mode=JSON.parse(r.settings).mode
@@ -53,6 +79,15 @@ export function registerSpaces(app,{admin,actors,test}){
   const entries=all('SELECT * FROM entries WHERE slug=? ORDER BY stamp DESC,rowid DESC',r.slug)
   const files=all('SELECT id,owner,kind,title,stamp FROM media WHERE slug=? ORDER BY stamp DESC,rowid',r.slug)
   const shown=new Set([r.uid,...entries.map(x=>x.author)])
+  const byId=new Map(entries.map(e=>[e.id,e]))
+  const replies=all(`SELECT c.* FROM say_replies c JOIN entries e ON c.entry=e.id
+    WHERE e.slug=? ORDER BY c.stamp`,r.slug)
+  for(const {entry,stamp,author,body} of replies){
+   const post=byId.get(entry)
+   post.replies??=[]
+   post.replies.push({stamp,author,body})
+   shown.add(author)
+  }
   const other=all('SELECT slug,uid FROM spaces WHERE slug<>?',r.slug)
   for(const p of other)shown.add(p.uid)
   return {slug:r.slug,uid:r.uid,config,entries,files,other,people:roles().filter(p=>managing||shown.has(p.uid))}

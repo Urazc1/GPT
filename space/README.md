@@ -1,6 +1,6 @@
 # 星笺空间
 
-空间使用本地 SQLite 保存资料、说说、日志、相册、照片、留言和音乐。默认数据文件为 space/.data/spaces.db。本机 SQLite 测试模式使用 space/.data/local-spaces.db。数据库只在新建时写入两位主角的示例内容。
+空间使用本地 SQLite 保存资料、说说、日志、相册、照片、留言和音乐。默认数据文件为 space/.data/spaces.db。本机 SQLite 测试模式使用 space/.data/local-spaces.db。新建空间时会写入示例内容。首次运行本版时，新旧数据库都会一次性补入 2011 年秋季的说说及评论（见 conversations.mjs）。后台改过正文或时间的原帖会跳过，已删除的原帖不会恢复。历史评论随说说一起删除，访客自己的评论仅在本次浏览可见。
 
 使用 Node.js 22.23 或更高版本，在本目录依次运行 `npm ci`、`npm run build`、`npm start`。打开 http://127.0.0.1:3200/space/#lin 或 http://127.0.0.1:3200/space/#xu 。管理中心 /space/#admin 使用本项目独立生成的 .data/admin-key.txt。访客页面不会因为同一浏览器打开了后台而跳过问题，管理员预览使用单独的预览链接。
 

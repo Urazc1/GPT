@@ -17,7 +17,8 @@ const ink=computed(()=>classic.value&&!film.value)
 const filter=ref(''),player=ref()
 const panel=computed(()=>classic.value&&['blog','say','album'].includes(page.value))
 const lookup=()=>{if(filter.value.trim())location.hash=href('search')}
-const matches=computed(()=>room.value.entries.filter(x=>(x.title+x.body).toLowerCase().includes(filter.value.trim().toLowerCase())))
+const matchesText=(x,q)=>[x.title,x.body,...(x.replies||[]).map(c=>c.body)].some(t=>t.toLowerCase().includes(q.trim().toLowerCase()))
+const matches=computed(()=>room.value.entries.filter(x=>matchesText(x,filter.value)))
 watch(slug,()=>{filter.value=''})
 const wall=computed(()=>classic.value?(film.value?'speed':'silhouette'):config.value.theme)
 const levels=computed(()=>Math.max(1,Math.round(room.value.entries.length*1.6)))
@@ -90,7 +91,7 @@ async function enter(){
 <div v-if="ink&&!banner" class="fairy">「　单曲循环　」<small>Listen to the silence ...</small></div>
 <Music ref="player" v-if="config.track" :key="slug" :song="config.track" :url="song?src(song):''" :slug="slug"/></header>
 <nav><a v-for="(label,key) in menu" :class="{active:key===page}" :href="href(key)">{{label}}</a><details v-if="classic" class="more"><summary>更多 ▾</summary><a :href="href('search')">空间搜索</a><a v-for="p in room.other" :href="'#'+p.slug">好友空间</a></details></nav>
-<Rooms v-if="panel" :key="slug+page" v-bind="{page,detail,owner,items,photos,href,stamp,src,slug}" @open="photo=$event"/>
+<Rooms v-if="panel" :key="slug+page" v-bind="{page,detail,owner,items,photos,href,stamp,src,slug,room,matchesText}" @open="photo=$event"/>
 <div v-else class="columns" :class="{reverse:config.layout==='right'}">
 <aside class="personal" v-if="!classic||page!=='blog'">
 <section v-if="film" class="shortcuts"><h3>空间应用</h3><a v-for="(label,k,i) in menu" :href="href(k)"><i>{{['★','▤','▣','✉','✎','♟','♫'][i]}}</i>{{label}}<em v-if="items(k).length">{{items(k).length}}</em></a></section>
@@ -109,7 +110,7 @@ async function enter(){
 <div class="blog" v-for="x in matches"><a :href="href(x.kind,x)">[{{menu[x.kind]}}] {{x.title||x.body.slice(0,45)}}</a><small>{{stamp(x)}}</small></div></article></section>
 <section v-if="page==='music'"><h3>音乐盒</h3><article v-if="config.track"><div class="recordDisc" :class="{spinning:player?.playing}"></div><h2>{{config.track}}</h2><p>{{owner.name}} 的背景音乐</p><button @click="player?.toggle()">{{player?.playing?'Ⅱ 暂停':'▶ 播放'}}</button></article><p v-else>主人没有设置背景音乐。</p></section>
 <section v-if="page==='home'||page==='say'"><h3><a v-if="page==='home'" :href="href('say')">更多 »</a>我的说说</h3>
-<div class="say" v-for="x in items('say').slice(0,page==='home'?2:undefined)"><Portrait :p="owner"/><div><a :href="href('profile')">{{owner.name}}</a>：{{x.body}}<small>{{stamp(x)}}　来自网页</small></div></div><p v-if="!items('say').length">暂时没有说说。</p></section>
+<div class="say" v-for="x in items('say').slice(0,page==='home'?2:undefined)" :key="x.id"><Portrait :p="owner"/><div><a :href="href('profile')">{{owner.name}}</a>：{{x.body}}<Replies :entry="x" :room="room" :slug="slug" :link="href('say',x)" :compact="page==='home'"/></div></div><p v-if="!items('say').length">暂时没有说说。</p></section>
 <section class="logs" v-if="page==='home'||page==='blog'"><h3><a :href="href('blog')" v-if="page==='home'||detail">{{detail?'返回日志列表':'更多 »'}}</a>最新日志</h3>
 <article v-if="detail"><h2>{{detail.title}}</h2><small>{{stamp(detail)}}　{{owner.name}}</small><p>{{detail.body}}</p></article>
 <template v-else><div class="blog" v-for="x in items('blog').slice(0,page==='home'?3:undefined)"><small v-if="!classic" class="right">{{stamp(x).slice(0,10)}}</small><a :href="href('blog',x)">{{x.title}}</a><p>{{x.body.slice(0,74)}}{{x.body.length>74?'…':''}}</p><a :href="href('blog',x)">查看全文 »</a><Replies v-if="classic" :key="x.id" :entry="x" :slug="slug" :link="href('blog',x)" compact/></div><p v-if="!items('blog').length">还没有写日志。</p></template></section>
