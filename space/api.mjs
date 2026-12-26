@@ -4,6 +4,7 @@ import {mkdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {initial} from './initial.mjs'
 import {conversations} from './conversations.mjs'
+import {schoolYears} from './school-years.mjs'
 import {readSubmission} from './uploads.mjs'
 import {chinaTime} from './management.mjs'
 import {samplePhoto} from './pictures.mjs'
@@ -43,11 +44,10 @@ export function registerSpaces(app,{admin,actors,test}){
   })
  }
  // Apply once to fresh and existing spaces. Never recreate deleted sample posts.
- const update='autumn-2011'
- transaction(()=>{
+ const importConversations=(update,records)=>transaction(()=>{
   if(!run('INSERT OR IGNORE INTO space_updates VALUES(?)',update).changes)return
   for(const {slug,uid,entries} of initial){
-   for(const [stamp,body,replies] of conversations[slug]||[]){
+   for(const [stamp,body,replies] of records[slug]||[]){
     let id
     if(body===null){
      const original=entries.find(e=>e[0]==='say'&&e[1]===stamp)
@@ -65,6 +65,8 @@ export function registerSpaces(app,{admin,actors,test}){
    }
   }
  })
+ importConversations('autumn-2011',conversations)
+ importConversations('school-years-2008-2014',schoolYears)
  const access=new Map(),attempts=new Map()
  const allowed=(req,r)=>{
   const mode=JSON.parse(r.settings).mode
