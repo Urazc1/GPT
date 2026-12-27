@@ -1,0 +1,37 @@
+{
+  "$schema": "../schema.json",
+  "kind": "site",
+  "id": "site.archive",
+  "origin": "https://archive.test",
+  "pages": [
+    {
+      "id": "archive.room",
+      "path": "/school/music-room",
+      "template": "snapshot",
+      "title": "校园旧闻摘录 · 音乐教室",
+      "date": "2018-10-16",
+      "summary": "不要进入音乐教室。不同年级的说法并不一致。",
+      "keywords": [
+        "音乐教室",
+        "封闭",
+        "传闻",
+        "宽街社区"
+      ],
+      "channels": [
+        "网页",
+        "论坛"
+      ],
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "以下回复未收入本次快照。"
+        },
+        {
+          "kind": "action",
+          "label": "宽街社区 · 查看原帖",
+          "actionId": "room.visit"
+        }
+      ]
+    }
+  ]
+}

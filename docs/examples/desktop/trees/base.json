@@ -1,0 +1,64 @@
+{
+  "$schema": "../schema.json",
+  "kind": "tree",
+  "id": "tree.base",
+  "entries": [
+    {
+      "id": "pc",
+      "kind": "pc",
+      "name": "计算机",
+      "parent": ""
+    },
+    {
+      "id": "C",
+      "kind": "drive",
+      "name": "本地磁盘 (C:)",
+      "parent": "pc",
+      "body": "100"
+    },
+    {
+      "id": "users",
+      "kind": "folder",
+      "name": "用户",
+      "parent": "C"
+    },
+    {
+      "id": "user",
+      "kind": "folder",
+      "name": "我的文件夹",
+      "parent": "users",
+      "nameFrom": "player.displayName"
+    },
+    {
+      "id": "desk",
+      "kind": "folder",
+      "name": "桌面",
+      "parent": "user"
+    },
+    {
+      "id": "docs",
+      "kind": "folder",
+      "name": "我的文档",
+      "parent": "user"
+    },
+    {
+      "id": "dl",
+      "kind": "folder",
+      "name": "下载",
+      "parent": "user"
+    },
+    {
+      "id": "web",
+      "kind": "web",
+      "name": "Internet Explorer",
+      "parent": ""
+    },
+    {
+      "id": "notepad",
+      "kind": "text",
+      "name": "记事本",
+      "parent": "",
+      "body": ""
+    }
+  ]
+}

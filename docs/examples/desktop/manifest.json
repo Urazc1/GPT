@@ -1,0 +1,36 @@
+{
+  "$schema": "./schema.json",
+  "kind": "manifest",
+  "schemaVersion": 1,
+  "contentVersion": "b2-demo-1",
+  "profile": "b2-demo",
+  "sources": {
+    "trees": [
+      "trees/base.json",
+      "trees/issue04.json"
+    ],
+    "sites": [
+      "sites/campus.json",
+      "sites/archive.json"
+    ],
+    "actions": [
+      "actions/issue04.json"
+    ]
+  },
+  "shell": {
+    "desktop": [
+      "pc",
+      "user",
+      "web",
+      "docs",
+      "notepad"
+    ],
+    "downloads": "dl",
+    "home": "home",
+    "recent": [],
+    "favorites": []
+  },
+  "endpoints": {
+    "bbs.room": "https://bbs.example.invalid/#t/room-old"
+  }
+}

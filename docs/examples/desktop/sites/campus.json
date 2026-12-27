@@ -1,0 +1,36 @@
+{
+  "$schema": "../schema.json",
+  "kind": "site",
+  "id": "site.campus",
+  "origin": "https://campus.test",
+  "pages": [
+    {
+      "id": "campus.notice",
+      "path": "/notice/maintenance",
+      "template": "article",
+      "title": "校内公告存档 · 教室维修",
+      "date": "2017-04-03",
+      "summary": "音乐教室暂停开放，恢复时间另行通知。",
+      "keywords": [
+        "音乐教室",
+        "维修",
+        "附件"
+      ],
+      "channels": [
+        "网页",
+        "新闻"
+      ],
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "本页保留了后来收集的相关讨论附件。原文件已失效。"
+        },
+        {
+          "kind": "action",
+          "label": "下载相关讨论附件",
+          "actionId": "room.download"
+        }
+      ]
+    }
+  ]
+}

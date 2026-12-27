@@ -1,0 +1,20 @@
+{
+  "$schema": "../schema.json",
+  "kind": "actions",
+  "id": "actions.issue04",
+  "items": [
+    {
+      "id": "room.visit",
+      "type": "offlineLink",
+      "endpoint": "bbs.room"
+    },
+    {
+      "id": "room.download",
+      "type": "saveText",
+      "targetFolder": "dl",
+      "fileKey": "download.room",
+      "name": "旧讨论_附件.htm",
+      "body": "原附件已失效。\n来源页 {{endpoint:bbs.room}}"
+    }
+  ]
+}
