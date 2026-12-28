@@ -15,6 +15,7 @@ const resources = import.meta.glob<string>(
 );
 const mapping: Record<string, number | string> = {
   pc: 109,
+  mission: 78,
   user: 123,
   photos: 113,
   desk: 183,

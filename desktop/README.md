@@ -1,4 +1,66 @@
-# 下次吧 · 许航的旧电脑
+# 下次吧 · 模拟电脑
+
+默认开发入口是 2022 年的 B2 第一幕。2013 年的旧盘单独构建，原有存档和回归用例继续使用。两版共用 Windows 7 外壳、开关机、IE、文件管理、记事本和照片查看器。请使用 Node.js 22.23 或更新版本，在 desktop 目录运行。
+
+| 用途 | 命令 | 产物或行为 |
+| --- | --- | --- |
+| 安装锁定的依赖 | `npm.cmd ci` | 首次启动或依赖更新后运行 |
+| B2 本地开发 | `npm.cmd run dev -- --host 127.0.0.1 --port 5175 --strictPort` | 离线合成身份 |
+| 旧版开发 | `npm.cmd run dev:legacy` | 2013 年封闭试玩 |
+| 构建两套离线版 | `npm.cmd run build` | `dist-b2/试玩版.html` 与 `dist/试玩版.html`，各自可双击打开 |
+| 只构建 B2 | `npm.cmd run build:b2` | 内联所选内容和资源，运行时无需请求 JSON |
+| 联网开发 | `npm.cmd run dev:online -- --host 127.0.0.1 --port 5175` | 需要进度服务，端口 3100 |
+| 联网构建 | `npm.cmd run build:online` | 生成 `dist-online/`，需同源提供进度接口 |
+
+## B2 短试玩
+
+第一次开机后，填写虚构用户名进入“调查清单”。桌面上可以重新打开它。四期可按任何顺序查阅，材料均为试写，插图与听写稿替代尚未定稿的照片和录音。离线模式按四期中任意三期各打开一份对应的本地材料或关联网页来开放报告。输入四项非空作答后固定演示 NE，完成度为测试值，不判题。返回桌面后可继续核查和提交。BE 等结果通过测试响应验收。
+
+- 编辑 [content/manifest.json](content/manifest.json) 中的 `story` 可改开场和四期入口。目录采用固定 ID 加父 ID。把 `trees/issue04.json` 中的 `case.room.parent` 改为 `desk`，整组资料就会出现在桌面。改名时保留 ID。
+- 网页、频道和段落在 `sites/` 中维护。添加站点后在 `sources.sites` 登记，推荐链接可在 `shell.navigation` 添加。按钮引用 `actions/` 的动作，支持 `openFile`、`openPage`、`saveText`、`offlineLink`。页面内容和下载均按纯文本显示。
+- 两条入口共用 `endpoints["bbs.room"]`。当前使用保留域名占位，模拟 IE 不打开真实外站。改地址或附件后应递增 `contentVersion`，旧下载保留原文。同版本重复下载打开已有副本。修改后先运行 `npm.cmd run content:check`，再重新构建。构建按清单显式读取，不扫描目录。只把公开材料放在清单中。
+- 展示存档键为 `xch:desktop:v2:<instanceId>:<worldId>:<playerId>`，离线身份由 `xch:story:demo` 保留。旧版只使用 `xch:desktop:v1`。切换浏览器、文件路径或协议可能改变存储空间。存储不可用时任务栏提示“仅本次会话”。Ghost 重置会清除本地笔记等展示状态，不能撤销服务端事实。
+- 联网协议按 [技术架构](../docs/05_技术架构.md) 适配，服务端决定身份、`canSubmit`、设备和主题。开发代理仅开放 players、state、observations、submissions 和 devices/usb.xu。实现暂约定 state 未建档返回 204 或 401，建档和观察返回完整快照，提交返回 `{result, completion?}`。收到 `usb.xu` 授权后，单独请求 `GET /api/story/v1/devices/usb.xu`，响应需含 instanceId、worldId、playerId、revision、contentVersion 及 entries。设备子项 ID 以 `usb.xu.` 开头，父 ID 指向 `usb.xu` 或设备目录。只读文本、目录和锁定提示由服务下发。未授权内容、答案与正式判分不在离线包内。真实接口、解锁、永久结局和收尾演出仍待联调。
+
+## 联调入口
+
+后端可直接导入 [OpenAPI 3.1 接口文件](api/story.openapi.json)。前端和 Vite 代理共用 [接口清单](src/story/routes.ts)。联网开发默认将请求转给 `http://127.0.0.1:3100`。使用其他端口时，可在 PowerShell 中设置开发代理目标。
+
+```powershell
+$env:STORY_API_TARGET = "http://127.0.0.1:4100"
+npm.cmd run dev:online -- --host 127.0.0.1 --port 5175 --strictPort
+```
+
+生产环境由网站反向代理以下同源路径。副本会话由服务端设置和校验，切号时重新读取快照。日志授权、账号关联和剧情后台事件由对应服务端处理，桌面不接收外部脚本直接授予设备或结局。
+
+| 方法与路径 | 联调约定 |
+| --- | --- |
+| `POST /api/story/v1/players` | 提交显示名和 requestId，超时重试复用原号 |
+| `GET /api/story/v1/state` | 可选 ETag 和 If-None-Match。先验证会话，ETag 应区分副本、玩家、世界、内容版本和修订号，未变化时可返回 304 |
+| `POST /api/story/v1/observations` | 按 operationId 去重，校验 contentKey、read 动作与内容版本 |
+| `POST /api/story/v1/submissions` | 按 submissionId 去重，提交四项原文和内容版本，待核验时返回 pending |
+| `GET /api/story/v1/devices/usb.xu` | 每次读取都复核权限。锁定条目仅返回元数据，未授权时返回 403 |
+
+运行 `npm.cmd run test:api` 会临时启动本地 HTTP 测试服务及开发代理，按接口文件校验请求和响应。测试完成后自动关闭，不依赖其他项目。
+
+## 检查 B2
+
+```powershell
+npm.cmd run content:check
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run test:content
+npm.cmd run build
+npm.cmd run test:b2
+npm.cmd run test:api
+npm.cmd run test:online
+```
+
+`test:b2` 使用两个离线构建核对内容隔离，并分别测试快照与附件。 `test:online` 使用 Playwright 拦截请求提供固定响应，不访问其他项目。以下旧盘说明和原有浏览器回归命令只针对 legacy。
+
+---
+
+## Legacy · 许航的旧电脑
 
 这是 2013 年旧盘的**封闭试玩版**。剧情和账号为联调用例。不要向真实平台搜索这些署名，不要部署到公网。所有内容都在本地模拟。无需真实账号、数据库或其他项目。待定内容见 [清单](待定清单.md)。
 
@@ -14,7 +76,7 @@ Windows 下可以直接双击 `dist/试玩版.html`。单文件存档取决于�
 
 ```powershell
 npm.cmd ci
-npm.cmd run dev -- --host 127.0.0.1 --port 5175 --strictPort
+npm.cmd run dev:legacy -- --host 127.0.0.1 --port 5175 --strictPort
 ```
 
 打开 http://127.0.0.1:5175/ 。首次访问自动进入 5 秒的 Ghost 演示。Windows 启动动画结束后会黑屏 1 秒，随即显示欢迎页。再次访问时直接显示欢迎页，默认关闭上次的窗口。欢迎页用约 0.38 秒淡出至全黑，短暂停留后，桌面用约 0.46 秒淡入。模拟关机后可以按机箱电源重新启动。
@@ -53,7 +115,7 @@ npm.cmd run test:extra
 
 构建会生成相对路径的静态站点与单文件 HTML。test:e2e 默认打开构建后的离线试玩版，可通过 DESKTOP_URL 改为开发服务。test:extra 依赖构建，使用隔离的临时浏览器会话测试离线文件与 /try/ 子路径。测试优先使用本机 Chrome 或 Edge，也可以使用 Playwright 已安装的 Chromium。
 
-- src/content.ts 集中保存文件样例与页面索引，src/Hao123.vue 和 src/hao123.ts 分别负责起始页布局与导航数据，src/Web.vue 包含快照和当前页面，src/App.vue 包含站外测试工具。正式运营需将样例数据与测试搜索整体换出构建；不要依赖 CSS 隐藏或存档判断保护未公开信息。
+- src/content.ts 集中保存文件样例与页面索引，src/Hao123.vue 和 src/hao123.ts 分别负责起始页布局与导航数据，src/LegacyWeb.vue 包含旧版快照和当前页面，src/LegacyOutside.vue 包含站外测试工具。旧盘组件只在旧版选择。
 - src/Viewer.vue 支持滚轮缩放、拖动、幻灯片和并排对照。对照范围包括当前相册与已看过的照片。src/Photo.vue 为同一幅电车示意图提供裁切、水印、相似帧与原片。更换为授权照片时同步调整说明及文件属性。
 - src/QQ.vue 使用生成的联系人与 src/messages.ts 内的示例对话。消息管理器支持跨联系人、跨群及按日期检索。群资料、播放器、BIOS 及部分软件是局部模拟。没有完整多年聊天、真实音轨、真实论坛连接、完整的搜索引擎或操作系统。
 - 「计算机 → 游戏 (E:) → Ra2」可浏览和搜索 9 个子文件夹及 367 个文件名。此目录只保存相对路径与程序图标，修改日期沿用剧情日期。双击其中的文件会提示无法访问。试玩版无需安装游戏。

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted, nextTick } from "vue";
+import { get } from "./session";
 import sprite from "./assets/boot.png";
 import type { fresh } from "./core.ts";
 const props = defineProps<{
@@ -361,7 +362,7 @@ onUnmounted(() => {
       <span></span>Windows <b>7</b> <sub>旗舰版</sub>
     </div>
     <button v-if="mode === 'locked'" class="greeting" @click="go('welcome')">
-      许航　›　登录
+      {{ get("user")?.name }}　›　登录
     </button>
     <button
       v-if="mode === 'sleep'"

@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { ref, computed, reactive, nextTick, watch } from "vue";
-import { pages } from "./content";
+import { sites, shell, legacy } from "./catalog/profile";
+import { parseSearch } from "./catalog/sites";
+import { act, state, get, visible } from "./session";
+import { observe } from "./story/runtime";
+import LegacyWeb from "./LegacyWeb.vue";
 import Hao123 from "./Hao123.vue";
-import { scope } from "./hao123";
-import { match } from "./core";
 
-const props = defineProps<{ history: string[]; initial?: string }>();
+const props = defineProps<{
+  history: string[];
+  initial?: string;
+  navigation?: number;
+}>();
 const emit = defineEmits(["open", "external"]);
 function tab(id = "home") {
   return {
@@ -28,19 +34,23 @@ const q = ref(""),
   home = ref<InstanceType<typeof Hao123>>();
 const titles: Record<string, string> = {
   home: "hao123网址之家 - 网址导航",
-  live: "宽街社区 · 当前版",
+
   history: "历史记录",
   downloads: "下载内容",
   star: "收藏夹",
 };
-const page = (s: string) => pages.find((x) => x[0] === s);
-// Keep ordinary s: searches compatible with saved tabs and local links.
-function parseSearch(s: string) {
-  if (s.startsWith("s:")) return { term: s.slice(2), channel: "网页" };
-  if (s.startsWith("scope:")) {
-    const split = s.indexOf(":", 6);
-    return { term: s.slice(split + 1), channel: s.slice(6, split) };
-  }
+const page = (s: string) => sites.pageById.get(s);
+const article = computed(() => page(id.value));
+const favorites = computed(() => [
+  ...new Set([...shell.favorites, ...state.favorites]),
+]);
+const marks = computed(() =>
+  legacy ? shell.favorites.slice(0, 1).concat("space") : favorites.value,
+);
+function favorite() {
+  state.favorites = state.favorites.includes(id.value)
+    ? state.favorites.filter((x) => x !== id.value)
+    : [id.value, ...state.favorites];
 }
 const request = computed(() => parseSearch(id.value));
 function runSearch(term: string, channel = "网页") {
@@ -50,14 +60,16 @@ function runSearch(term: string, channel = "网页") {
 }
 function name(s: string) {
   if (s.startsWith("offline:")) return s.slice(8) + " - 无法显示此页";
-  return titles[s] || page(s)?.[1] || parseSearch(s)?.term + "_百度搜索";
+  if (legacy && s === "live") return "宽街社区 · 当前版";
+  return (
+    (Object.hasOwn(titles, s) && titles[s]) ||
+    page(s)?.title ||
+    (parseSearch(s) ? parseSearch(s)!.term + "_百度搜索" : "此页已不可访问")
+  );
 }
 function sync() {
   q.value = request.value?.term || "";
-  address.value =
-    q.value ||
-    "http://" +
-      (id.value === "home" ? "www.hao123.test/" : "local.test/" + id.value);
+  address.value = sites.address(id.value);
   nextTick(() => {
     if (paper.value)
       paper.value.scrollTop = current.value.scroll[current.value.pos] || 0;
@@ -72,11 +84,20 @@ function go(s: string) {
   const a = current.value;
   a.path.splice(++a.pos, Infinity, s);
   a.scroll.splice(a.pos, Infinity, 0);
-  if (page(s) || s === "live") {
+  record(s);
+  sync();
+}
+function record(s: string) {
+  if (page(s)) void observe(s);
+  if (
+    page(s) ||
+    (legacy && s === "live") ||
+    s.startsWith("offline:") ||
+    parseSearch(s)
+  ) {
     props.history.unshift(s);
     props.history.splice(40);
   }
-  sync();
 }
 function back(n: number) {
   save();
@@ -97,24 +118,12 @@ function close(n: number) {
   sync();
 }
 function submit(s: string) {
-  const dest = Object.keys(titles)
-    .concat(pages.map((x) => x[0]))
-    .find((x) => "http://local.test/" + x === s);
-  go(
-    /^(?:https?:\/\/)?(?:www\.)?hao123\.(?:test|com)\/?$/i.test(s.trim())
-      ? "home"
-      : dest || (s.trim() ? "s:" + s.trim() : "history"),
-  );
+  go(sites.resolve(s));
 }
-const results = computed(() => {
-  const search = request.value;
-  if (!search) return [];
-  const allowed = scope[search.channel];
-  return pages.filter(
-    (p) =>
-      (!allowed || allowed.includes(p[0])) && match(search.term, p[1], p[2]),
-  );
-});
+const results = computed(() =>
+  request.value ? sites.search(request.value.term, request.value.channel) : [],
+);
+record(id.value);
 sync();
 const bar = ref<HTMLInputElement>(),
   tools = ref(false);
@@ -124,10 +133,12 @@ function newTab() {
   nextTick(() => bar.value?.focus());
 }
 watch(
-  () => props.initial,
-  (s) => {
+  () => props.navigation,
+  () => {
+    const s = props.initial;
     if (s && id.value !== s) {
       tabs.push(tab(s));
+      record(s);
       select(tabs.length - 1);
     }
   },
@@ -162,6 +173,8 @@ defineExpose({
         <input
           ref="bar"
           v-model="address"
+          spellcheck="false"
+          @contextmenu.stop
           aria-label="模拟地址栏"
           @focus="($event.target as HTMLInputElement).select()"
           @keydown.enter="submit(address)"
@@ -251,8 +264,12 @@ defineExpose({
     </div>
     <div class="marks">
       <button title="收藏夹" @click="go('star')"><span>★</span> 收藏夹</button>
-      <button @click="go('cache')">宽街社区</button
-      ><button @click="go('space')">星笺空间</button>
+      <button v-for="r in marks" @click="go(r)">
+        {{ legacy ? name(r).split(" · ")[0] : name(r) }}
+      </button>
+      <button v-if="!legacy && article" @click="favorite">
+        {{ favorites.includes(id) ? "取消收藏" : "添加到收藏夹" }}
+      </button>
       <button @click="go('history')">历史记录</button
       ><button @click="go('downloads')">查看下载</button>
     </div>
@@ -269,10 +286,9 @@ defineExpose({
       <div v-else-if="id.startsWith('offline:')" class="offline">
         <h2>Internet Explorer 无法显示该网页</h2>
         <p>当前处于脱机状态，未保存“{{ id.slice(8) }}”的网页副本。</p>
-        <button class="link" @click="back(-1)">返回上一页</button>　<button
-          class="link"
-          @click="go('home')"
-        >
+        <button v-if="current.pos" class="link" @click="back(-1)">
+          返回上一页</button
+        >　<button class="link" @click="go('home')">
           打开 hao123 网址之家
         </button>
       </div>
@@ -301,92 +317,72 @@ defineExpose({
           没有找到相关网页。请更换关键词，或在计算机中查找文件。
         </p>
         <article v-for="r in results">
-          <button class="link" @click="go(r[0])">{{ r[1] }}</button><br />{{
-            r[2]
-          }}<br /><small>{{ r[3] }}　百度快照</small>
+          <button class="link" @click="go(r.id)">{{ r.title }}</button><br />{{
+            r.summary
+          }}<br /><small>{{ r.date }}　百度快照</small>
         </article>
       </template>
-      <template v-else-if="['cache', 'live'].includes(id)">
-        <div class="strip">
-          {{
-            id === "cache"
-              ? "旧页快照 · 保存于 2013-08-22"
-              : "当前版 · 已恢复部分旧附件"
-          }}　<button
-            class="link"
-            @click="go(id === 'cache' ? 'live' : 'cache')"
-          >
-            {{ id === "cache" ? "访问当前页面" : "返回旧快照" }}
+      <LegacyWeb
+        v-else-if="legacy && ['cache', 'live'].includes(id)"
+        :id="id"
+        @go="go"
+        @external="emit('external')"
+      />
+      <template v-else-if="['history', 'star', 'downloads'].includes(id)">
+        <h3>{{ name(id) }}</h3>
+        <template v-if="id === 'downloads'">
+          <button class="link" @click="emit('open', shell.downloads)">
+            打开下载文件夹
           </button>
-        </div>
-        <h3>宽街社区 › 民间奇闻 › 放学路上听来的事</h3>
-        <article>
-          <b>白桦糖</b>　楼主　2011-11-06 19:32
-          <p>
-            走到第二根电线竿，有个小孩在后头说「等我一下」。我们那会儿都说千万别回头。今天翻出来一张图，有人也见过吗？
-          </p>
-          <div v-if="id === 'cache'" class="missing">
-            ×　附件 001.jpg　原图失效，未能缓存
-          </div>
-          <div v-else class="thumb">
-            ▧　001.jpg · 已恢复缩略图<br />纸面一角有一对很大的耳朵，旁边的字只剩一半。
-          </div>
-        </article>
-        <article>
-          <b>航拍不是航拍</b>　2 楼　2011-11-07 12:35
-          <p>
-            我也听过，好像说的是放学别回头？我同桌他哥说他们学校也有这事儿，哪个学校我就不知道了。
-          </p>
-          <small v-if="id === 'live'"
-            >个人签名 · 老图重拍的系列放小红书了，搜照片右下角的名字。<br /><button
+          <p v-for="d in state.downloads">
+            <button
               class="link"
-              @click="emit('external')"
+              :disabled="!visible(d.id)"
+              @click="emit('open', d.id)"
             >
-              测试工具 · 模拟站外搜索
-            </button></small
+              {{ get(d.id)?.name || "文件不可用" }}
+            </button>
+            <br /><small
+              >{{ name(d.source) }}　{{
+                new Date(d.received).toLocaleString()
+              }}</small
+            >
+          </p>
+          <p v-if="!legacy && !state.downloads.length">尚无下载记录。</p>
+        </template>
+        <template v-if="id !== 'downloads' || legacy">
+          <p
+            v-for="r in id === 'history'
+              ? [...history, ...shell.favorites]
+              : favorites"
           >
-        </article></template
+            <button class="link" @click="go(r)">{{ name(r) }}</button>
+          </p>
+          <p
+            v-if="
+              id === 'history'
+                ? !history.length && !shell.favorites.length
+                : !favorites.length
+            "
+          >
+            暂无记录。
+          </p>
+        </template></template
       >
-      <template v-else-if="['history', 'star', 'downloads'].includes(id)"
-        ><h3>{{ name(id) }}</h3>
-        <button
-          v-if="id === 'downloads'"
-          class="link"
-          @click="emit('open', 'dl')"
-        >
-          打开下载文件夹
-        </button>
-        <p
-          v-for="r in [
-            ...(id === 'history' ? history : []),
-            'cache',
-            'photo',
-            'space',
-            'a',
-            'soft',
-          ]"
-        >
-          <button class="link" @click="go(r)">{{ name(r) }}</button>
-        </p></template
-      >
-      <template v-else
-        ><h3>{{ name(id) }}</h3>
-        <small>{{ page(id)?.[3] }}　历史缓存</small>
-        <p>{{ page(id)?.[2] }}</p>
-        <button
-          v-if="id === 'photo'"
-          class="link"
-          @click="emit('open', 'print')"
-        >
-          湖西路.jpg</button
-        ><button
-          v-if="['a', 'b', 'c'].includes(id)"
-          class="link"
-          @click="go('cache')"
-        >
-          原帖地址
-        </button></template
-      >
+      <template v-else-if="article">
+        <div v-if="article.template === 'snapshot'" class="strip">
+          网页快照　保存于 {{ article.date }}
+        </div>
+        <h3>{{ article.title }}</h3>
+        <small>{{ article.date }}　历史缓存</small>
+        <p v-for="b in article.blocks">
+          <template v-if="b.kind === 'paragraph'">{{ b.text }}</template>
+          <button v-else class="link" @click="act(b.actionId, id, go)">
+            {{ b.label }}
+          </button>
+        </p>
+      </template>
+      <p v-else>此页已不可访问。</p>
     </div>
   </div>
 </template>

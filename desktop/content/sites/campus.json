@@ -1,0 +1,112 @@
+{
+  "$schema": "../schema.json",
+  "kind": "site",
+  "id": "site.campus",
+  "origin": "https://campus.test",
+  "pages": [
+    {
+      "id": "campus.notice",
+      "path": "/notice/maintenance",
+      "template": "article",
+      "title": "校内公告存档 · 教室维修",
+      "date": "2017-04-03",
+      "summary": "音乐教室暂停开放，恢复时间另行通知。",
+      "keywords": [
+        "音乐教室",
+        "维修",
+        "附件"
+      ],
+      "channels": [
+        "网页",
+        "新闻"
+      ],
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "即日起，旧楼二层音乐教室因维修暂停使用。各班合唱排练改在礼堂举行。"
+        },
+        {
+          "kind": "paragraph",
+          "text": "存档附记　同届学生回忆，班会上老师说高年级一位林姓同学在教室里自杀了。没有人见过维修队进来。再往下传，就成了「不要进入音乐教室」。"
+        },
+        {
+          "kind": "paragraph",
+          "text": "本页保留了后来收集的相关讨论附件。原文件已失效。"
+        },
+        {
+          "kind": "action",
+          "label": "下载相关讨论附件",
+          "actionId": "room.download"
+        }
+      ]
+    },
+    {
+      "id": "campus.radio",
+      "path": "/fm/june",
+      "title": "校园广播站 · 毕业季节目单",
+      "date": "2016-06-21",
+      "summary": "《最后一班车》原声听写及剪辑记录。",
+      "keywords": [
+        "午夜广播",
+        "报站",
+        "春日街",
+        "录音"
+      ],
+      "channels": [
+        "网页",
+        "音乐"
+      ],
+      "template": "article",
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "17:30　开场。老电车上采集的声音，司机咳了一下才开始报站。"
+        },
+        {
+          "kind": "paragraph",
+          "text": "「下一站，春日街。请下车的乘客往后门走。」开关响了两下，主持人接话，说老街已经换了名字。"
+        },
+        {
+          "kind": "paragraph",
+          "text": "站务备注　网上的午夜版把开场的前半句重复贴了两次。那晚九点前我们就把电闸关了。"
+        },
+        {
+          "kind": "paragraph",
+          "text": "下期来信　摄影社在毕业照里数出了第 37 个人。"
+        }
+      ]
+    },
+    {
+      "id": "campus.group",
+      "path": "/photo/class",
+      "title": "摄影社 · 毕业合影拍摄手记",
+      "date": "2016-06-20",
+      "summary": "毕业照里的第 37 个人。分段全景的拍摄顺序。",
+      "keywords": [
+        "37人",
+        "合照",
+        "围巾",
+        "毕业照"
+      ],
+      "channels": [
+        "网页",
+        "图片"
+      ],
+      "template": "article",
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "镜头从左往右转，操场太窄，分三段拍完再拼起来。拍过的同学可以从相机背后绕出去。"
+        },
+        {
+          "kind": "paragraph",
+          "text": "借走红围巾的同学拍完左边那张就跑了。最后一张快门响时，他刚在右边站好。"
+        },
+        {
+          "kind": "paragraph",
+          "text": "留言　下次还是到操场吧，听学长说千万不要进音乐教室。"
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, nextTick } from "vue";
-import { desktop } from "./content";
+import { shell } from "./catalog/profile";
+import { tree, visible, desktopIds, visibleEntries } from "./session";
 import { findFiles, type Entry } from "./core";
 import {
   state,
@@ -23,7 +24,9 @@ const { win } = defineProps<{ win: Win }>();
 const trail = ref([{ id: win.id, q: win.param, y: 0 }]),
   index = ref(0),
   here = computed(() => trail.value[index.value]),
-  dir = computed(() => get(here.value.id) || get("pc")!),
+  dir = computed(() =>
+    visible(here.value.id) ? get(here.value.id)! : get("pc")!,
+  ),
   q = ref(win.param),
   date = ref(false),
   pick = ref(""),
@@ -36,15 +39,7 @@ watch(
     go("pc", v);
   },
 );
-const crumbs = computed(() => {
-  const trail: Entry[] = [];
-  let e: Entry | undefined = dir.value;
-  while (e && !trail.includes(e)) {
-    trail.unshift(e);
-    e = get(e.parent);
-  }
-  return trail;
-});
+const crumbs = computed(() => tree.value.chain(dir.value));
 const isRecent = computed(() => here.value.id === "recent");
 function searchAll() {
   const text = q.value.trim();
@@ -55,31 +50,29 @@ function sort(byDate: boolean) {
   descending.value = byDate === date.value ? !descending.value : byDate;
   date.value = byDate;
 }
-const selected = computed(() => get(pick.value));
+const selected = computed(() =>
+  visible(pick.value) ? get(pick.value) : undefined,
+);
 const items = computed(() => {
   const a = entries.value;
   if (isRecent.value)
-    return [...new Set([...state.recent, "index", "walk", "print", "list"])]
+    return [...new Set([...state.recent, ...shell.recent])]
       .map(get)
-      .filter(
-        (e): e is Entry =>
-          !!e && !!e.parent && !e.trash && (!e.hidden || state.hidden),
-      );
+      .filter((e): e is Entry => !!e && !!e.parent && visible(e.id));
   if (here.value.q)
     return findFiles(
       a.filter((e) => e.parent),
       here.value.q,
       state.hidden,
+      tree.value,
     );
   if (dir.value.id === "bin") return a.filter((e) => e.trash);
-  return a
-    .filter(
-      (e) =>
-        !e.trash &&
-        (!e.hidden || state.hidden) &&
-        (e.parent === dir.value.id ||
-          (dir.value.id === "desk" && desktop.includes(e.id))),
-    )
+  const children =
+    dir.value.id === "desk"
+      ? desktopIds.value.map((id) => get(id)!)
+      : tree.value.childrenByParent.get(dir.value.id) || [];
+  return children
+    .filter((e) => visible(e.id))
     .sort((x, y) => {
       if (x.kind === "folder" && y.kind !== "folder") return -1;
       if (x.kind !== "folder" && y.kind === "folder") return 1;
@@ -191,17 +184,16 @@ defineExpose({ focus: () => search.value?.focus() });
         ><button
           v-for="s in [
             'desk',
-            'dl',
+            shell.downloads,
             'docs',
             'photos',
             'cases',
             'pc',
-            'C',
-            'D',
-            'E',
-            'F',
+            ...visibleEntries
+              .filter((e) => e.kind === 'drive')
+              .map((e) => e.id),
             'bin',
-          ]"
+          ].filter(visible)"
           @click="go(s)"
         >
           <Icon :e="get(s)!" />{{ get(s)?.name }}
@@ -209,7 +201,9 @@ defineExpose({ focus: () => search.value?.focus() });
       </aside>
       <main ref="list" :class="{ disks: here.id === 'pc' && !here.q }">
         <div v-if="here.id === 'pc' && !here.q" class="group">
-          ▾　硬盘驱动器 (4)
+          ▾　{{ items.some((e) => e.device) ? "磁盘驱动器" : "硬盘驱动器" }} ({{
+            items.length
+          }})
         </div>
         <div v-else class="cols">
           <button @click="sort(false)">
@@ -234,7 +228,9 @@ defineExpose({ focus: () => search.value?.focus() });
         >
           <Icon :e="e" /><span
             >{{ label(e)
-            }}<small v-if="e.kind === 'drive'"
+            }}<small v-if="e.device && e.kind === 'drive'"
+              >可移动存储设备 · 只读</small
+            ><small v-else-if="e.kind === 'drive'"
               ><progress
                 :value="[68, 42, 54, 72]['CDEF'.indexOf(e.id)]"
                 max="100"

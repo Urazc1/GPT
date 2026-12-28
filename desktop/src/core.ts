@@ -1,3 +1,4 @@
+import { indexTree } from "./catalog/tree.ts";
 export const key = "xch:desktop:v1";
 export const normalize = (s: string) =>
   s
@@ -22,20 +23,21 @@ export interface Entry {
   hidden?: boolean;
   user?: boolean;
   trash?: boolean;
+  art?: "stop" | "group";
+  device?: boolean;
 }
-export function findFiles(files: Entry[], q: string, visible: boolean) {
-  const names = new Map(files.map((e) => [e.id, e]));
-  function parentNames(entry: Entry) {
-    const parts: string[] = [];
-    const seen = new Set<string>();
-    let next = names.get(entry.parent);
-    while (next && !seen.has(next.id)) {
-      parts.push(next.name);
-      seen.add(next.id);
-      next = names.get(next.parent);
-    }
-    return parts.reverse().join("/");
-  }
+export function findFiles(
+  files: Entry[],
+  q: string,
+  visible: boolean,
+  tree = indexTree(files),
+) {
+  const parentNames = (entry: Entry) =>
+    tree
+      .chain(entry)
+      .slice(0, -1)
+      .map((p) => p.name)
+      .join("/");
   const score = (e: Entry) =>
     normalize(e.name) === normalize(q)
       ? 3
@@ -45,8 +47,7 @@ export function findFiles(files: Entry[], q: string, visible: boolean) {
   return files
     .filter(
       (e) =>
-        !e.trash &&
-        (visible || !e.hidden) &&
+        tree.visible(e, visible) &&
         match(q, e.name, e.body, e.alias || "", parentNames(e)),
     )
     .sort((a, b) => score(b) - score(a));

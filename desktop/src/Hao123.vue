@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { legacy, shell } from "./catalog/profile";
 import { computed, ref, nextTick } from "vue";
 import {
   sidebar,
@@ -253,8 +254,9 @@ defineExpose({ focus });
     <nav>
       <button
         v-for="name in [
-          '宽街社区',
-          '星笺空间',
+          ...(legacy
+            ? ['宽街社区', '星笺空间']
+            : Object.keys(shell.navigation || {})),
           '今日天气',
           '公交查询',
           '游戏下载',

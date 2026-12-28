@@ -20,6 +20,9 @@ import {
   type Win,
 } from "./session";
 import { openSurface, taskbarMotion, settle } from "./aero";
+import Mission from "./Mission.vue";
+import { network } from "./story/runtime";
+import { story } from "./catalog/profile";
 import Icon from "./Icon.vue";
 import Explorer from "./Explorer.vue";
 import Web from "./Web.vue";
@@ -33,7 +36,7 @@ const { w } = defineProps<{ w: Win }>();
 const item = computed(() => get(w.id)!),
   root = ref<HTMLElement>(),
   app = ref<any>(),
-  edit = ref(item.value.body);
+  edit = ref(w.id === "notepad" ? state.unsavedNote : item.value.body);
 const pinned = ref(false);
 const style = computed(() => ({
   zIndex: pinned.value ? 50000 : w.z,
@@ -197,10 +200,14 @@ watch(
           ref="app"
           :history="state.history"
           :initial="w.param || 'home'"
+          :navigation="w.navigation"
           @open="open"
           @external="external = true"
         />
-        <QQ ref="app" v-else-if="w.id === 'qq'" />
+        <Mission v-else-if="item.kind === 'mission'" @close="close(w)" /><QQ
+          ref="app"
+          v-else-if="w.id === 'qq'"
+        />
         <div v-else-if="item.kind === 'text'" class="edit">
           <div class="toolbar">
             <button @click="open('notepad')">新建</button
@@ -213,8 +220,13 @@ watch(
           <textarea
             v-model="edit"
             @input="
-              item.user &&
-              (item.body = ($event.target as HTMLTextAreaElement).value)
+              item.user
+                ? (item.body = ($event.target as HTMLTextAreaElement).value)
+                : w.id === 'notepad' &&
+                  story &&
+                  (state.unsavedNote = (
+                    $event.target as HTMLTextAreaElement
+                  ).value)
             "
             :readonly="!item.user && w.id !== 'notepad'"
             aria-label="记事本正文"
@@ -277,7 +289,13 @@ watch(
             <p>此测试版未装入声音素材。</p></template
           >
           <template v-if="w.id === 'time'"
-            ><h2>{{ new Date().toLocaleString() }}</h2>
+            ><h2>
+              {{
+                story
+                  ? story.date + " " + new Date().toLocaleTimeString()
+                  : new Date().toLocaleString()
+              }}
+            </h2>
             当前本地时间</template
           >
           <template v-if="w.id === 'about'"
@@ -287,8 +305,11 @@ watch(
               ARG。所有文件、账号及搜索均在网页内模拟，不会读取真实硬盘。请勿在真实平台检索测试署名或联系陌生人。
             </p>
             <p>
-              双击打开，触屏单击，Esc
-              关闭窗口。关闭网页即可退出。进度保存在此浏览器。
+              双击打开，触屏单击，Esc 关闭窗口。关闭网页即可退出。{{
+                network
+                  ? "调查进度由副本服务同步，笔记仅保存在此浏览器。"
+                  : "进度保存在此浏览器。"
+              }}
             </p>
             <button class="std" @click="emit('replay')">
               重播 Ghost 和开机过程（保留存档）
@@ -298,7 +319,7 @@ watch(
             ><h3>Windows 7 旗舰版　Service Pack 1</h3>
             处理器　Intel Core i5 760　2.80 GHz
             <p>安装内存　8.00 GB　　64 位操作系统</p>
-            计算机名　XU-PC</template
+            计算机名　{{ story ? "DESKTOP-PC" : "XU-PC" }}</template
           >
           <p><button class="std" @click="close(w)">确定</button></p>
         </div>

@@ -1,0 +1,73 @@
+{
+  "$schema": "../schema.json",
+  "kind": "site",
+  "id": "site.archive",
+  "origin": "https://archive.test",
+  "pages": [
+    {
+      "id": "archive.room",
+      "path": "/school/music-room",
+      "template": "snapshot",
+      "title": "校园旧闻摘录 · 音乐教室",
+      "date": "2018-10-16",
+      "summary": "不要进入音乐教室。不同年级的说法并不一致。",
+      "keywords": [
+        "音乐教室",
+        "封闭",
+        "传闻",
+        "宽街社区"
+      ],
+      "channels": [
+        "网页",
+        "论坛"
+      ],
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "旧帖摘录　「别进音乐教室，门一直锁着。」毕业那年只听过这一句。隔了几届，才有人说进去会听见四个音，还有个奇怪的账号会找你。"
+        },
+        {
+          "kind": "paragraph",
+          "text": "以下回复未收入本次快照。"
+        },
+        {
+          "kind": "action",
+          "label": "宽街社区 · 查看原帖",
+          "actionId": "room.visit"
+        }
+      ]
+    },
+    {
+      "id": "city.tram",
+      "path": "/traffic/spring",
+      "title": "长春电车 · 沿线站位变更",
+      "date": "2014-09-01",
+      "summary": "春日街站迁移示意及旧站名索引。",
+      "keywords": [
+        "旧站",
+        "消失的车站",
+        "有轨电车",
+        "线路图"
+      ],
+      "channels": [
+        "网页",
+        "地图"
+      ],
+      "template": "article",
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "原线　公园路 → 春日街 → 河堤"
+        },
+        {
+          "kind": "paragraph",
+          "text": "新线　公园路 → 春园北门 → 河堤"
+        },
+        {
+          "kind": "paragraph",
+          "text": "春日街站向北迁移 120 米，更名为春园北门。原址在六角亭对面，旧站牌本周拆除。"
+        }
+      ]
+    }
+  ]
+}

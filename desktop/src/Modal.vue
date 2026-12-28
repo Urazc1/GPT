@@ -152,15 +152,15 @@ onUnmounted(() => window.removeEventListener("resize", center));
             <p>文件类型：{{ type }}</p>
             <p>路径：{{ path(file) }}</p>
             <p>修改日期：{{ file.date }}</p>
-            <p v-if="file.kind === 'photo'">
+            <p v-if="file.kind === 'photo' && !file.art">
               相机型号：D3100　　曝光时间：1/250 秒
             </p>
           </template>
-          <template v-if="file.kind === 'photo'">
+          <template v-if="file.kind === 'photo' && !file.art">
             <hr />
             <p>拍摄时间：2013-07-16 18:07</p>
             <p>相机：D3100　ISO 400　f/5.6　1/250 s</p>
-            <p>作者：许航</p>
+            <p>作者：{{get("user")?.name}}</p>
           </template>
         </article>
       </div>

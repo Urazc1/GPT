@@ -1,0 +1,458 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "下次吧 · 模拟电脑联调 API",
+    "version": "1.0.0",
+    "description": "桌面客户端约定。服务器从同源会话确定身份和世界，验证内容版本与授权。内部事件和剧情后台由服务端独立处理。"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/story/v1/players": {
+      "post": {
+        "operationId": "create",
+        "summary": "按请求号幂等建档并建立副本会话",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlayer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "同一请求号对应不同内容或版本冲突"
+          },
+          "default": {
+            "description": "请求未获确认。客户端保留草稿，重试同一操作时复用请求号。"
+          }
+        }
+      }
+    },
+    "/api/story/v1/state": {
+      "get": {
+        "operationId": "state",
+        "summary": "读取当前玩家和世界的完整快照",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "可选。需区分玩家、世界、副本和快照版本。",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "尚未建档"
+          },
+          "304": {
+            "description": "已验证当前会话且快照未变化"
+          },
+          "401": {
+            "description": "会话失效"
+          },
+          "default": {
+            "description": "请求未获确认。客户端保留草稿，重试同一操作时复用请求号。"
+          }
+        }
+      }
+    },
+    "/api/story/v1/observations": {
+      "post": {
+        "operationId": "observe",
+        "summary": "按操作号记录一次已允许的查阅",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Observation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "同一请求号对应不同内容或版本冲突"
+          },
+          "default": {
+            "description": "请求未获确认。客户端保留草稿，重试同一操作时复用请求号。"
+          }
+        }
+      }
+    },
+    "/api/story/v1/submissions": {
+      "post": {
+        "operationId": "submit",
+        "summary": "按提交号核验四项作答",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Submission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Outcome"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "同一请求号对应不同内容或版本冲突"
+          },
+          "default": {
+            "description": "请求未获确认。客户端保留草稿，重试同一操作时复用请求号。"
+          }
+        }
+      }
+    },
+    "/api/story/v1/devices/usb.xu": {
+      "get": {
+        "operationId": "device",
+        "summary": "读取当前会话已获授权的只读设备清单",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Device"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "尚未获授权或已撤销"
+          },
+          "default": {
+            "description": "请求未获确认。客户端保留草稿，重试同一操作时复用请求号。"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreatePlayer": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "displayName",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "Observation": {
+        "type": "object",
+        "properties": {
+          "contentKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operationId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "const": "read"
+          },
+          "contentVersion": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "contentKey",
+          "operationId",
+          "action",
+          "contentVersion"
+        ],
+        "additionalProperties": false
+      },
+      "Submission": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "submissionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "contentVersion": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "answers",
+          "submissionId",
+          "contentVersion"
+        ],
+        "additionalProperties": false
+      },
+      "Snapshot": {
+        "type": "object",
+        "properties": {
+          "instanceId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "worldId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "playerId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "contentVersion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "enum": [
+              "coop",
+              "solo"
+            ]
+          },
+          "canSubmit": {
+            "type": "boolean"
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "theme": {
+            "enum": [
+              "normal",
+              "red"
+            ]
+          },
+          "lastEnding": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "instanceId",
+          "worldId",
+          "playerId",
+          "revision",
+          "contentVersion",
+          "canSubmit",
+          "devices",
+          "theme"
+        ]
+      },
+      "Outcome": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "enum": [
+              "NE",
+              "BE",
+              "HE",
+              "CE",
+              "pending",
+              "invalid",
+              "closed"
+            ]
+          },
+          "completion": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "result"
+        ]
+      },
+      "Device": {
+        "type": "object",
+        "properties": {
+          "instanceId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "worldId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "playerId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "contentVersion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            }
+          }
+        },
+        "required": [
+          "instanceId",
+          "worldId",
+          "playerId",
+          "revision",
+          "contentVersion",
+          "entries"
+        ]
+      },
+      "Entry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^usb\\.xu\\.[\\w.-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parent": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^usb\\.xu(?:\\.[\\w.-]+)?$"
+          },
+          "kind": {
+            "enum": [
+              "folder",
+              "text",
+              "locked"
+            ]
+          },
+          "date": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "parent",
+          "kind"
+        ],
+        "if": {
+          "properties": {
+            "kind": {
+              "const": "locked"
+            }
+          }
+        },
+        "then": {
+          "not": {
+            "required": [
+              "body"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

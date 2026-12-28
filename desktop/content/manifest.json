@@ -1,0 +1,77 @@
+{
+  "$schema": "./schema.json",
+  "kind": "manifest",
+  "schemaVersion": 1,
+  "contentVersion": "b2-demo-1",
+  "profile": "b2-demo",
+  "sources": {
+    "trees": [
+      "trees/base.json",
+      "trees/issue04.json",
+      "trees/investigation.json"
+    ],
+    "sites": [
+      "sites/campus.json",
+      "sites/archive.json"
+    ],
+    "actions": [
+      "actions/issue04.json"
+    ]
+  },
+  "shell": {
+    "desktop": [
+      "pc",
+      "user",
+      "bin",
+      "mission",
+      "web",
+      "docs",
+      "notepad",
+      "music"
+    ],
+    "downloads": "dl",
+    "home": "home",
+    "recent": [],
+    "favorites": [],
+    "navigation": {
+      "长春公交": "city.tram",
+      "有轨电车": "city.tram",
+      "校园逸闻": "campus.radio",
+      "摄影交流": "campus.group"
+    }
+  },
+  "endpoints": {
+    "bbs.room": "https://bbs.example.invalid/#t/room-old"
+  },
+  "story": {
+    "opening": "你已进入独立副本。这里是 2022 年的长春。",
+    "task": "查明这所学校里，那则传闻究竟从何而来。",
+    "date": "2022-04-03",
+    "issues": [
+      {
+        "title": "消失的车站",
+        "prompt": "照片里的车站，为什么在线路图上找不到了？",
+        "fileId": "tram.photo",
+        "pageId": "city.tram"
+      },
+      {
+        "title": "午夜广播",
+        "prompt": "末班车早就走了，午夜的报站声从哪儿来？",
+        "fileId": "radio.tape",
+        "pageId": "campus.radio"
+      },
+      {
+        "title": "毕业照里的第 37 个人",
+        "prompt": "全班只有 36 名同学。多出来的那个人是谁？",
+        "fileId": "group.photo",
+        "pageId": "campus.group"
+      },
+      {
+        "title": "不要进入音乐教室",
+        "prompt": "这间教室为什么一直锁着？最早的传闻怎么说？",
+        "fileId": "case.room.note",
+        "pageId": "campus.notice"
+      }
+    ]
+  }
+}

@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { closeSurface } from "./aero";
 import Modal from "./Modal.vue";
 import Boot from "./Boot.vue";
 import Window from "./Window.vue";
 import Icon from "./Icon.vue";
-import Photo from "./Photo.vue";
-import { fresh, findFiles, match, key } from "./core";
-import { desktop } from "./content";
+import LegacyOutside from "./LegacyOutside.vue";
+import { findFiles } from "./core";
+import { shell, story, legacy } from "./catalog/profile";
+import { snapshot, syncError, refresh } from "./story/runtime";
+import { visible, tree, desktopIds as icons, resetLocal } from "./session";
 import {
   state,
   volatile,
@@ -28,7 +30,8 @@ import {
   create,
   fileMenu,
 } from "./session";
-const boot = ref(state.booted ? "welcome" : "ghost"),
+const props = defineProps<{ skip: boolean }>();
+const boot = ref(props.skip ? "" : state.booted ? "welcome" : "ghost"),
   leaving = ref(false),
   fromLogin = ref(false),
   now = ref(new Date()),
@@ -42,25 +45,14 @@ const boot = ref(state.booted ? "welcome" : "ghost"),
   height = ref(innerHeight),
   input = ref<HTMLInputElement>();
 const selected = ref(""),
-  moved = ref(false),
-  outside = ref(""),
-  sent = ref(""),
-  profile = ref("");
-const icons = computed(() => [
-  ...desktop,
-  ...state.files
-    .filter((x) => x.parent === "desk" && !x.trash)
-    .map((x) => x.id),
-]);
+  moved = ref(false);
 const recent = computed(() =>
-  Array.from(
-    new Set([...state.recent, "index", "walk", "print", "list", "friend"]),
-  )
-    .filter((id) => get(id) && !get(id)?.trash)
+  Array.from(new Set([...state.recent, ...shell.recent]))
+    .filter(visible)
     .slice(0, 7),
 );
 const found = computed(() =>
-  findFiles(entries.value, q.value, state.hidden).slice(0, 20),
+  findFiles(entries.value, q.value, state.hidden, tree.value).slice(0, 20),
 );
 const clock = computed(() =>
   now.value.toLocaleTimeString("zh-CN", {
@@ -70,6 +62,7 @@ const clock = computed(() =>
   }),
 );
 const apps = [
+  "mission",
   "web",
   "qq",
   "music",
@@ -84,7 +77,7 @@ const apps = [
   "sound",
   "manager",
   "about",
-];
+].filter(visible);
 function hide() {
   menu.value = null;
   power.value = false;
@@ -109,10 +102,17 @@ function toggleStart() {
   start.value = v;
   if (v) setTimeout(() => input.value?.focus(), 50);
 }
+function firstRun() {
+  if (story && !state.started) {
+    state.started = true;
+    open("mission", "", false);
+  }
+}
 function finishBoot(welcome: boolean) {
   state.booted = true;
   leaving.value = fromLogin.value = welcome;
   boot.value = "";
+  firstRun();
 }
 function powerAction(s: string) {
   if (!["sleep", "locked"].includes(s)) windows.value = [];
@@ -121,14 +121,8 @@ function powerAction(s: string) {
 }
 function reset() {
   windows.value = [];
-  Object.assign(state, fresh());
+  resetLocal();
   selected.value = "";
-  sent.value = "";
-  outside.value = "";
-  profile.value = "";
-  try {
-    localStorage.removeItem(key);
-  } catch {}
 }
 function pos(id: string, i: number) {
   const n = Math.max(1, Math.floor((height.value - 52) / 92));
@@ -206,8 +200,8 @@ const jumpList = computed(() =>
   entries.value
     .filter(
       (x) =>
-        !x.trash &&
-        !x.hidden &&
+        visible(x.id) &&
+        (legacy || state.recent.includes(x.id)) &&
         (jump.value === "notepad"
           ? x.kind === "text"
           : jump.value === "photos"
@@ -225,14 +219,29 @@ function keydown(e: KeyboardEvent) {
   if (e.key === "F5" && !active.value) e.preventDefault();
 }
 onMounted(() => {
-  setInterval(() => (now.value = new Date()), 1000);
-  window.addEventListener("focus", () => (now.value = new Date()));
-  window.addEventListener("resize", () => {
-    width.value = innerWidth;
-    height.value = innerHeight;
-    windows.value.forEach(fit);
-  });
+  if (props.skip) {
+    state.booted = true;
+    firstRun();
+  }
+  timer = window.setInterval(tick, 1000);
+  window.addEventListener("focus", tick);
+  window.addEventListener("resize", resize);
   window.addEventListener("keydown", keydown);
+});
+let timer = 0;
+function tick() {
+  now.value = new Date();
+}
+function resize() {
+  width.value = innerWidth;
+  height.value = innerHeight;
+  windows.value.forEach(fit);
+}
+onUnmounted(() => {
+  clearInterval(timer);
+  window.removeEventListener("focus", tick);
+  window.removeEventListener("resize", resize);
+  window.removeEventListener("keydown", keydown);
 });
 </script>
 <template>
@@ -248,7 +257,11 @@ onMounted(() => {
   <div
     v-show="!boot && !leaving"
     class="desktop"
-    :class="{ basic: state.basic, 'from-login': fromLogin }"
+    :class="{
+      basic: state.basic && snapshot?.theme !== 'red',
+      scarlet: snapshot?.theme === 'red',
+      'from-login': fromLogin,
+    }"
     @pointerdown="hide"
     @contextmenu.prevent
   >
@@ -308,16 +321,13 @@ onMounted(() => {
       @pointerdown="move($event, 'note')"
     >
       <button class="del" @click="state.note = false">×</button
-      >周五交物理卷子<br />买两节电池<br />第四期再找找原帖<br />照片还没整理
+      ><span style="white-space: pre-line">{{
+        story?.task || shell.note
+      }}</span>
     </div>
-    <div class="testing">
-      <button @click="open('about')">关于与退出</button>　<button
-        @click="external = true"
-      >
-        测试工具 · 模拟站外搜索
-      </button>
-    </div>
-    <TransitionGroup :css="false" @leave="closeSurface">
+    <button v-if="syncError" class="testing std" @click="refresh">
+      {{ syncError }}</button
+    ><TransitionGroup :css="false" @leave="closeSurface">
       <Window
         v-for="w in windows"
         :key="w.id"
@@ -336,7 +346,7 @@ onMounted(() => {
           >
           <template v-else
             ><button
-              v-for="id in all ? apps : state.pinned"
+              v-for="id in all ? apps : state.pinned.filter(visible)"
               @mouseenter="jump = id"
               @contextmenu="pin($event, id)"
               @click="launch(id)"
@@ -390,7 +400,7 @@ onMounted(() => {
               'pc',
               'prefs',
               'about',
-            ]"
+            ].filter(visible)"
             @click="launch(id)"
             @mouseenter="jump = ''"
           >
@@ -423,7 +433,7 @@ onMounted(() => {
         <button
           v-for="id in [
             ...new Set(['pc', 'web', 'music', ...windows.map((w) => w.id)]),
-          ]"
+          ].filter(visible)"
           :data-task="id"
           @pointermove="
             ($event.currentTarget as HTMLElement).style.setProperty(
@@ -455,7 +465,7 @@ onMounted(() => {
       ></button>
       <div v-if="trayMore" class="tray-more" @pointerdown.stop>
         <button
-          v-for="id in ['qq', 'music', 'sound']"
+          v-for="id in ['qq', 'music', 'sound'].filter(visible)"
           :key="id"
           :title="get(id)?.name"
           @click="launch(id)"
@@ -474,7 +484,9 @@ onMounted(() => {
         <img v-else src="./assets/aero/volume.ico" alt="音量" />
       </button>
       <button class="clock-button" @click="open('time')" title="本地时间">
-        {{ clock }}<br />{{ now.toLocaleDateString() }}</button
+        {{ clock }}<br />{{
+          story?.date.replaceAll("-", "/") || now.toLocaleDateString()
+        }}</button
       ><button
         class="peek"
         title="显示桌面"
@@ -500,53 +512,16 @@ onMounted(() => {
     <Transition :css="false" @leave="closeSurface"
       ><Modal v-if="message" :dialog="message" @close="message = undefined"
     /></Transition>
-    <div v-if="external" class="shade outside">
-      <div class="dialog">
-        <button class="std" style="float: right" @click="external = false">
-          返回桌面
-        </button>
-        <h3>测试工具 · 模拟站外搜索</h3>
-        <p>仅检索本地样例账号，请勿到真实平台查找。</p>
-        <form
-          @submit.prevent="
-            sent = outside.trim();
-            profile = '';
-          "
-        >
-          <input
-            v-model="outside"
-            placeholder="输入摄影署名"
-            aria-label="输入摄影署名"
-          /><button class="std">搜索账号</button>
-        </form>
-        <template v-if="sent"
-          ><template v-if="match(sent, '候车室·样例07')"
-            ><p>
-              <button class="link" @click="profile = 'near'">
-                候车室·样例70</button
-              >　　
-              <button class="link" @click="profile = 'profile'">
-                候车室·样例07
-              </button>
-            </p>
-            <article v-if="profile">
-              <Photo :variant="profile" />
-              <h3>
-                {{ profile === "near" ? "候车室·样例70" : "候车室·样例07" }}
-              </h3>
-              <template v-if="profile === 'profile'"
-                ><p>今天　难道真的和你有关？</p>
-                <p>
-                  上周　翻到 2013 年的老照片，夹着黄票那张。弯月划痕还挺清楚。
-                </p>
-                <p>上月　春城日落，等到了最后一班车。</p></template
-              >
-              <p v-else>旧车新漆，车窗换得很干净。</p>
-            </article></template
-          >
-          <p v-else>没有匹配的样例账号。</p></template
-        >
-      </div>
-    </div>
+    <LegacyOutside v-if="legacy" />
   </div>
 </template>
+<style scoped>
+.scarlet .wall {
+  background-color: #720308;
+  background-blend-mode: luminosity;
+  filter: brightness(0.65);
+}
+.scarlet .task {
+  background-color: #61030a;
+}
+</style>

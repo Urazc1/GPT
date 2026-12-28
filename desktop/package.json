@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "vue-tsc --noEmit",
-    "build": "node tools/boot-sprite.mjs && node tools/system-art.mjs && vite build && node tools/portable.mjs",
+    "build": "node tools/boot-sprite.mjs && node tools/system-art.mjs && npm run build:legacy && npm run build:b2",
     "test": "node --experimental-strip-types --test tests/core.mjs",
     "test:e2e": "node tests/play.mjs",
     "test:aero": "node tests/aero.mjs",
@@ -13,13 +13,25 @@
     "test:ra2": "node tests/ra2.mjs",
     "test:skins": "node tests/skins.mjs",
     "test:extra": "node tests/extra.mjs",
-    "format": "prettier --write src tests tools vite.config.ts"
+    "format": "prettier --write src tests tools vite.config.ts",
+    "content:check": "node tools/validate-content.mjs",
+    "test:content": "node --experimental-strip-types --test tests/content.mjs",
+    "dev:legacy": "vite --mode legacy",
+    "dev:online": "vite --mode online",
+    "build:legacy": "vite build --mode legacy && node tools/portable.mjs",
+    "build:b2": "vite build --mode b2-demo && node tools/portable.mjs dist-b2",
+    "build:online": "vite build --mode online",
+    "test:b2": "node tests/b2.mjs",
+    "test:api": "node --experimental-strip-types --test tests/api.mjs",
+    "test:online": "npm run build:online && node tests/online.mjs"
   },
   "dependencies": {
     "vue": "^3.5.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "5.2.4",
+    "ajv": "^8.21.0",
+    "ajv-formats": "^3.0.1",
     "playwright": "1.58.2",
     "prettier": "^3.9.7",
     "typescript": "5.9.3",

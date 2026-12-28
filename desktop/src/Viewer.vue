@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount, nextTick, watch } from "vue";
 import { get, state, entries, drag, propsOf } from "./session";
+import Illustration from "./Illustration.vue";
+import { visible as available } from "./session";
+import { observe } from "./story/runtime";
 import Photo from "./Photo.vue";
 const props = defineProps<{ id: string; visible: boolean }>();
 const index = ref(props.id);
-const img = computed(() => get(index.value)!);
+const img = computed(() => get(index.value) || get(props.id)!);
 const comparison = ref("");
 const pictures = computed(() =>
   entries.value.filter(
     (e) =>
       e.kind === "photo" &&
-      !e.trash &&
+      available(e.id) &&
       (e.parent === get(props.id)?.parent || state.seen.includes(e.id)),
   ),
 );
@@ -31,6 +34,7 @@ function reset() {
 function set(id: string) {
   if (comparison.value === id) comparison.value = index.value;
   index.value = id;
+  void observe(id);
   if (!state.seen.includes(id)) state.seen.push(id);
   reset();
 }
@@ -123,8 +127,11 @@ function keys(e: KeyboardEvent) {
         class="strip"
         :style="{ width: 100 * zoom + '%', height: 100 * zoom + '%' }"
       >
-        <figure v-for="id in [index, comparison].filter(Boolean)" :key="id">
-          <Photo
+        <figure v-for="id in [index, comparison].filter(available)" :key="id">
+          <component
+            :is="get(id)?.art ? Illustration : Photo"
+            :art="get(id)?.art || ''"
+            :caption="get(id)?.body || ''"
             :variant="id"
             :style="{
               transform:

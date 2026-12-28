@@ -1,0 +1,22 @@
+{
+  "$schema": "../schema.json",
+  "kind": "tree",
+  "id": "tree.issue04",
+  "entries": [
+    {
+      "id": "case.room",
+      "kind": "folder",
+      "name": "校园传闻",
+      "parent": "docs"
+    },
+    {
+      "id": "case.room.note",
+      "kind": "text",
+      "name": "调查范围.txt",
+      "parent": "case.room",
+      "date": "2022-04-03",
+      "alias": "第四期 音乐教室",
+      "body": "音乐教室已经很久没有开放了。最早的学生是怎么说的？"
+    }
+  ]
+}

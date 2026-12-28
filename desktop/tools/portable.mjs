@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
-const index = readFileSync("dist/index.html", "utf8");
-const source = (path) => readFileSync("dist/" + path, "utf8");
+const dir = (process.argv[2] || "dist") + "/";
+const index = readFileSync(dir + "index.html", "utf8");
+const source = (path) => readFileSync(dir + path, "utf8");
 const html = index
   .replace(
     /<link [^>]*href="([^"]+\.css)"[^>]*>/,
@@ -10,7 +11,7 @@ const html = index
     /<script [^>]*src="([^"]+\.js)"[^>]*><\/script>/,
     (_, js) =>
       '<script type="module">' +
-      source(js).replaceAll("</script", "<\\/script") +
+      source(js).replace(/<\/script/gi, (t) => "<\\/" + t.slice(2)) +
       "</script>",
   );
 if (
@@ -20,4 +21,4 @@ if (
   !html.includes('<script type="module">')
 )
   throw new Error("Failed to inline demo resources");
-writeFileSync("dist/试玩版.html", html);
+writeFileSync(dir + "试玩版.html", html);

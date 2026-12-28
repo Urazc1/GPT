@@ -1,0 +1,36 @@
+{
+  "$schema": "../schema.json",
+  "kind": "tree",
+  "id": "tree.investigation",
+  "entries": [
+    {
+      "id": "tram.photo",
+      "name": "春日街口.jpg",
+      "kind": "photo",
+      "parent": "docs",
+      "art": "stop",
+      "date": "2012-04-29",
+      "alias": "第一期 旧站照片 有轨电车",
+      "body": "老站牌背后能看见一座亭子。冲印店在相纸背面盖了日期。"
+    },
+    {
+      "id": "radio.tape",
+      "name": "夜间来电_听写.txt",
+      "kind": "text",
+      "parent": "docs",
+      "date": "2021-06-22",
+      "alias": "第二期 午夜广播 录音",
+      "body": "居民来电录音　00:03\n\n[电流声] ……下一站，春日街。请下车的乘客……[两下扳动开关的声音] ……下一站，春日街。\n\n来电人说，学校的广播早就停了，上传的这段是在半夜录的。两次报站前都听得到一声短促的咳嗽。"
+    },
+    {
+      "id": "group.photo",
+      "name": "毕业留念_接片.jpg",
+      "kind": "photo",
+      "parent": "docs",
+      "date": "2016-06-18",
+      "art": "group",
+      "alias": "第三期 合影 全景 37人",
+      "body": "背面的铅笔字写着「全班 36 人，到齐」。最左边那条围巾是摄影社借的，只有一条。"
+    }
+  ]
+}

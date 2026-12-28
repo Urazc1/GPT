@@ -27,6 +27,13 @@ export const recommendations =
     " ",
   );
 
+import { legacy, shell, sites } from "./catalog/profile";
+export const routes: Record<string, string> = {
+  下载: "downloads",
+  收藏夹: "star",
+  个性网址: "star",
+  ...shell.navigation,
+};
 export const directory = [
   [
     "视频",
@@ -115,42 +122,15 @@ export const directory = [
   ],
 ].map(([title, names, more]) => ({
   title,
-  links: names.split(" "),
-  extra: more.split(" "),
+  links: names.split(" ").filter(available),
+  extra: more.split(" ").filter(available),
 }));
 
-export const routes: Record<string, string> = {
-  宽街社区: "cache",
-  星笺空间: "space",
-  长春晚报: "news",
-  今日天气: "news",
-  天气: "news",
-  中国天气网: "news",
-  天气预报: "news",
-  城市服务: "news",
-  地图: "map",
-  地图查询: "map",
-  公交: "map",
-  公交查询: "map",
-  长春公交: "map",
-  有轨电车: "map",
-  游戏下载: "games",
-  魔兽争霸: "games",
-  游戏攻略: "games",
-  下载中心: "soft",
-  软件中心: "soft",
-  千千静听: "soft",
-  下载: "downloads",
-  摄影交流: "photo",
-  长春随拍: "photo",
-  街景摄影: "photo",
-  长春怪谈: "lost",
-  个人博客: "a",
-  校园逸闻: "b",
-  街头故事: "c",
-  收藏夹: "star",
-  个性网址: "star",
-};
+function available(name: string) {
+  return (
+    legacy || !["宽街社区", "星笺空间", "长春怪谈", "街头故事"].includes(name)
+  );
+}
 export const channels = [
   "网页",
   "MP3",
@@ -161,17 +141,12 @@ export const channels = [
   "新闻",
   "地图",
 ];
-export const moreChannels = ["文库", "百科", "音乐", "小说"];
-export const scope: Record<string, string[]> = {
-  MP3: ["soft"],
-  音乐: ["soft"],
-  图片: ["photo", "space"],
-  论坛: ["cache", "photo", "a", "b", "c", "lost"],
-  知道: ["a", "b", "c", "map", "games"],
-  新闻: ["news"],
-  地图: ["map"],
-  文库: ["a", "b", "c"],
-  百科: ["map", "news", "games"],
-  视频: [],
-  小说: [],
-};
+export const moreChannels = [
+  ...new Set([
+    "文库",
+    "百科",
+    "音乐",
+    "小说",
+    ...[...sites.channels.keys()].filter((k) => !channels.includes(k)),
+  ]),
+];
